@@ -1,0 +1,58 @@
+%% titulo: Las 12 herramientas del modelo y lo que tocan
+%% descripcion: El modelo no calcula ni recuerda datos: cada cifra sale de una herramienta. Las reglas de negocio viven en el código, no en el prompt.
+flowchart LR
+  LLM(["🤖 Modelo de lenguaje<br/>decide qué herramienta usar"]):::ext
+
+  subgraph G1["📦 CATÁLOGO · db.py"]
+    direction TB
+    A1["🔎 buscar_productos<br/>texto · categoría · marca<br/>precio · clase · stock"]:::tool
+    A2["📦 ficha_producto<br/>ficha técnica completa<br/>+ garantía del proveedor"]:::tool
+    A3["📊 consultar_stock"]:::tool
+  end
+  subgraph G2["📦 ANÁLISIS · comparador.py"]
+    direction TB
+    B1["📦 comparar_productos<br/>2 a 4 modelos<br/>de la misma categoría"]:::tool
+    B2["📦 recomendar_productos<br/>consumo · ruido · clase<br/>capacidad · autonomía · precio"]:::tool
+  end
+  subgraph G3["🚚 ENVÍO · envio.py"]
+    direction TB
+    C1["🚚 cotizar_envio<br/>base + pesados + escaleras"]:::tool
+  end
+  subgraph G4["🛒 PEDIDOS · db.py"]
+    direction TB
+    D1["🛒 reservar_pedido<br/>descuenta stock (atómico)"]:::tool
+    D2["💳 cobrar_pedido<br/>solo si está reservado"]:::tool
+    D3["🚫 cancelar_pedido<br/>repone stock · solo reservado"]:::tool
+    D4["🛒 mis_pedidos"]:::tool
+    D5["🛒 consultar_pedido"]:::tool
+  end
+  subgraph G5["🔎 POLÍTICAS · rag_service.py"]
+    direction TB
+    E1["🔎 buscar_politica<br/>RAG con MMR"]:::tool
+  end
+
+  LLM --> G1
+  LLM --> G2
+  LLM --> G3
+  LLM --> G4
+  LLM --> G5
+  G1 --> DB[("🗄️ SQLite")]:::data
+  G2 --> DB
+  G3 --> TAR["🚚 tarifas_envio.json"]:::data
+  G3 --> DB
+  G4 --> DB
+  G5 --> PDF["📄 pdfs/ · índice"]:::data
+
+  R["<b>🧰 Reglas que protegen al cliente</b><br/>• el usuario lo fija la SESIÓN: nadie opera pedidos ajenos<br/>• un pedido no se cobra dos veces ni se cobra cancelado<br/>• medios de pago válidos: tarjeta · efectivo · transferencia<br/>• los resultados repetidos (búsquedas) se reutilizan dentro del turno<br/>• una herramienta nunca lanza error: devuelve {error} y el modelo lo explica"]:::warn
+  G4 ~~~ R
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

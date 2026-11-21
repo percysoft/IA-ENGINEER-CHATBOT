@@ -1,0 +1,29 @@
+%% titulo: El bucle del modelo con herramientas
+%% descripcion: Etapa 4 del turno: el modelo decide qué herramienta usar, el sistema la ejecuta, y el resultado vuelve al modelo hasta que redacta la respuesta.
+flowchart LR
+  M(["<b>🤖 4 · Modelo + herramientas</b>"]):::core --> P["Arma el prompt<br/>• instrucciones de ElectroBot<br/>• FAQs parecidas (contexto verificado)<br/>• historial: últimos 8 mensajes<br/>• el mensaje del cliente"]:::core
+  P --> Q{{"¿hay modelo<br/>configurado?"}}:::dec
+  Q -- "no" --> DEMO["<b>Modo demo</b><br/>buscar · comparar · recomendar<br/>cotizar envío · FAQ más cercana<br/>(no reserva ni cobra)"]:::ok
+  Q -- "sí" --> L["<b>Llama al LLM</b><br/>con las 12 herramientas"]:::ext
+  L --> T{{"¿pide<br/>herramientas?"}}:::dec
+  T -- "sí · hasta 5 rondas" --> X["<b>Ejecuta cada herramienta</b><br/>el usuario sale de la sesión,<br/>el modelo no lo elige<br/>registra pedido · pago · cancelación"]:::tool
+  X --> L
+  X -. "rondas agotadas" .-> Y["Pide la respuesta final<br/>sin herramientas<br/>(con una instrucción explícita)"]:::ext
+  Y --> V
+  T -- "no: texto" --> V["<b>Valida la salida</b><br/>palabras prohibidas<br/>datos sensibles"]:::seg
+  L -. "sin proveedor<br/>o error de red" .-> DEMO
+  V --> OUT(["texto final<br/>→ cierre del turno"]):::ui
+  DEMO --> OUT
+  N["<b>🔎 Hallado al probar con un modelo real</b><br/>• el modelo a veces cotiza sin buscar el código<br/>y gasta una ronda → por eso son 5 rondas<br/>• tras una cadena larga puede devolver vacío<br/>→ la instrucción final fuerza la respuesta"]:::warn
+  X ~~~ N
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

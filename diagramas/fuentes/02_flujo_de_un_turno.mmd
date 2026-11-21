@@ -1,0 +1,26 @@
+%% titulo: Flujo de un mensaje: de la pregunta a la respuesta
+%% descripcion: Las cinco etapas de un «turno». El detalle del clasificador está en el diagrama 04 y el del modelo con herramientas en el 02b.
+flowchart LR
+  A(["💬 Mensaje del cliente<br/>POST /api/chat<br/>(1 a 2000 caracteres)"]):::ui --> C["<b>1 · Redacción</b><br/>tarjetas y claves se<br/>reemplazan por<br/>[TARJETA REDACTADA]"]:::seg
+  C --> D{{"<b>2 · Guardias</b><br/>inyección de prompt<br/>palabra prohibida<br/>tema ajeno a la tienda"}}:::dec
+  D -- "bloquea" --> F["ruta = <b>filtro</b><br/>respuesta de rechazo<br/>sin llamar al modelo"]:::seg
+  D -- "limpio" --> E{{"<b>3 · Clasificador</b><br/>(diagrama 04)"}}:::dec
+  E -- "duda de política muy<br/>parecida a una FAQ" --> FAQ["ruta = <b>faq</b><br/>respuesta fija verificada<br/>0 tokens"]:::ok
+  E -- "tema crítico sin<br/>FAQ parecida" --> ESC["ruta = <b>escalar</b><br/>asesor humano"]:::warn
+  E -- "producto · acción · distrito<br/>pedido propio · consulta abierta" --> M["<b>4 · Modelo + herramientas</b><br/>(diagrama 02b)<br/>ruta = herramientas · rag<br/>accion · directa · demo"]:::core
+  F --> Z
+  FAQ --> Z
+  ESC --> Z
+  M --> Z
+  Z["<b>⚙️ 5 · Cierre del turno</b><br/>guarda los mensajes<br/>REDACTADOS en SQLite<br/>log JSONL · latencia · tokens"]:::data --> R(["📤 Respuesta JSON<br/>ruta · fuente · herramientas<br/>pedidos · pagos · tokens"]):::ui
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

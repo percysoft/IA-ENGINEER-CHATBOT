@@ -1,0 +1,32 @@
+%% titulo: Cómo decide el bot: ¿FAQ, modelo o asesor humano?
+%% descripcion: Reglas del clasificador, en orden, con un ejemplo real de cada resultado. Prioriza no equivocarse en temas críticos (pagos, garantía, devoluciones).
+%%{init: {'flowchart': {'rankSpacing': 34, 'nodeSpacing': 30}}}%%
+flowchart TB
+  IN(["🛡️ Mensaje ya redactado y sin amenazas"]):::ui --> R1{{"¿Pide una acción o menciona<br/>un pedido (PED-…)?"}}:::dec
+  R1 -- "sí" --> LLM1["➜ MODELO<br/><i>«págala con tarjeta»</i><br/><i>«cancela el pedido PED-8CD2…»</i>"]:::core
+  R1 -- "no" --> R2{{"¿Producto concreto o consulta de catálogo?<br/>saludo · marca · modelo · categoría + intención"}}:::dec
+  R2 -- "sí" --> LLM2["➜ MODELO<br/><i>«lavadoras de menos de 400»</i><br/><i>«ficha técnica de la Neff»</i><br/><i>«hola, necesito ayuda»</i>"]:::core
+  R2 -- "no" --> R3{{"¿Nombra un distrito de Lima?"}}:::dec
+  R3 -- "sí" --> LLM3["➜ MODELO · cotizar_envio<br/><i>«¿cuánto cuesta enviar a San Borja?»</i>"]:::core
+  R3 -- "no" --> R4{{"¿Pregunta por SU pedido<br/>y ya tiene pedidos?"}}:::dec
+  R4 -- "sí" --> LLM4["➜ MODELO · mis_pedidos<br/><i>«¿en qué estado está mi pedido?»</i>"]:::core
+  R4 -- "no" --> S{{"Similitud TF-IDF con las 17 FAQs<br/>(≈ 190 frases de ejemplo)"}}:::dec
+  S -- "≥ 0,55 y a más de 0,03<br/>de la segunda FAQ" --> T{{"¿La pregunta trae palabras de<br/>6+ letras que la FAQ no cubre?"}}:::dec
+  T -- "no" --> FAQ["✅ RESPUESTA FIJA DE LA FAQ<br/><i>«¿cuánto cuesta el envío?»</i><br/>sin modelo · 0 tokens"]:::ok
+  T -- "sí" --> LLM5["➜ MODELO con la FAQ como contexto<br/><i>«¿qué significa la clase de centrifugado?»</i><br/><i>«¿hacen envíos a Callao?»</i>"]:::core
+  S -- "por debajo" --> U{{"¿Tema crítico y<br/>similitud < 0,25?"}}:::dec
+  U -- "sí" --> ESC["🧑 ASESOR HUMANO<br/>no improvisa un dato crítico"]:::warn
+  U -- "no" --> LLM6["➜ MODELO con las FAQs parecidas<br/>como contexto verificado"]:::core
+  NOTA["<b>Por qué así:</b> una respuesta directa equivocada en un tema crítico es peor que pasar la pregunta al modelo.<br/>Medido en 103 frases nuevas: de 37 respuestas directas, <b>las 37 fueron correctas</b>;<br/>el costo es que solo se responden directo el 10–27 %."]:::warn
+  FAQ ~~~ NOTA
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

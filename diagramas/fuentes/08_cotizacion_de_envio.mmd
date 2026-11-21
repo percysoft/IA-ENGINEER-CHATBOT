@@ -1,0 +1,35 @@
+%% titulo: Cotización de envío: las reglas de la política, paso a paso
+%% descripcion: envio.py implementa tal cual el PDF de la tienda. Nunca inventa un precio: si falta un dato, lo pregunta; si el caso no se puede cotizar, lo dice.
+%%{init: {'flowchart': {'rankSpacing': 36, 'nodeSpacing': 34}}}%%
+flowchart TB
+  IN(["🚚 cotizar_envio(distrito, productos,<br/>niveles_por_escalera?, no_pasa_por_el_acceso?)"]):::ui --> C1{{"¿el distrito es uno de los 43<br/>de la provincia de Lima?"}}:::dec
+  C1 -- "no" --> E1["❌ error: sin cobertura<br/>Callao y otras provincias quedan fuera"]:::err
+  C1 -- "sí" --> C2{{"¿existen todos<br/>los productos?"}}:::dec
+  C2 -- "no" --> E2["❌ error: producto inexistente"]:::err
+  C2 -- "sí" --> C3{{"¿algún producto tiene<br/>es_pesado = NULL?"}}:::dec
+  C3 -- "sí" --> P["⏸ pendiente de clasificación<br/>no se cotiza: Atención al Cliente confirma<br/>(15 modelos: lavavajillas, aires, calentadores)"]:::warn
+  C3 -- "no" --> C4{{"¿hay equipos pesados?"}}:::dec
+  C4 -- "no" --> L["✅ cotizado: solo la base del distrito<br/>aunque sean varios o el piso sea alto"]:::ok
+  C4 -- "sí" --> C5{{"¿el equipo no pasa<br/>por el acceso?"}}:::dec
+  C5 -- "sí" --> Q["🔎 requiere cotización previa<br/>la tienda evalúa el caso"]:::warn
+  C5 -- "no" --> C6{{"¿se conocen los niveles<br/>de escalera?"}}:::dec
+  C6 -- "no" --> F["❓ falta un dato → pregunta al cliente:<br/>«¿Cuántos pisos hay que subir<br/>por escalera con el equipo?»"]:::warn
+  C6 -- "sí" --> C7{{"¿más de 3 niveles?"}}:::dec
+  C7 -- "sí" --> Q
+  C7 -- "no" --> K["✅ cotizado<br/><b>total = base + S/ 20 × pesados + S/ 10 × niveles × pesados</b>"]:::ok
+
+  TAB["<b>🚚 Base por distrito</b> (data/tarifas_envio.json)<br/>S/ 10 · San Isidro (1)<br/>S/ 15 · Miraflores, San Borja, Lince… (6)<br/>S/ 20 · Surco, Barranco, Cercado… (8)<br/>S/ 25 · La Molina, Rímac… (5)<br/>S/ 30 · Los Olivos, SJL, VES… (8)<br/>S/ 40 · Comas, Lurín, Pachacámac… (8)<br/>S/ 55 · Ancón, Pucusana… (7)"]:::data
+  EJ["<b>📄 Los ejemplos resueltos del PDF</b><br/>lavadora a San Borja con ascensor → <b>S/ 35</b><br/>lavadora a San Borja, 4.º piso a pie → <b>S/ 65</b><br/>refrigeradora + lavadora a Surco, 3.er piso → <b>S/ 100</b><br/>ligero a Miraflores → <b>S/ 15</b><br/>(las 4 cotizaciones se verifican con pruebas)"]:::ok
+  K ~~~ TAB
+  L ~~~ EJ
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

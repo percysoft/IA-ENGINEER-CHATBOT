@@ -1,0 +1,75 @@
+%% titulo: Arquitectura general de ElectroBot
+%% descripcion: Componentes, datos y servicios externos, de izquierda a derecha. Cada caja corresponde a un archivo o carpeta real del repositorio.
+flowchart LR
+  subgraph PRES["PRESENTACIÓN"]
+    direction TB
+    U(["👤 Cliente<br/>navegador web o móvil"]):::ui
+    UI["<b>🖥️ static/index.html</b><br/>Chat · Catálogo<br/>Pedidos · Actividad<br/>ficha técnica<br/>tema claro y oscuro<br/>sin librerías externas"]:::ui
+    U --> UI
+  end
+
+  subgraph API["🌐 API REST · app.py"]
+    direction TB
+    EP["<b>🌐 FastAPI + uvicorn</b><br/>puerto 8032<br/><br/>POST /api/chat<br/>GET /api/productos<br/>GET /api/pedidos/{usuario}<br/>GET /api/health<br/>GET /api/metricas<br/>GET /api/logs<br/>GET /api/sesion/{id}"]:::core
+  end
+
+  subgraph NUCLEO["NÚCLEO · chat_service.py"]
+    direction TB
+    SEG["<b>🛡️ security.py</b><br/>enmascara tarjetas y claves<br/>inyección · temas ajenos<br/>valida la salida"]:::seg
+    CLF["<b>🛡️ Clasificador</b><br/>guardias + faq_service.py<br/>TF-IDF · umbral 0,55"]:::core
+    ORQ["<b>🤖 Orquestador del turno</b><br/>FAQ directa · modelo + herramientas<br/>modo demo sin modelo"]:::core
+    SEG --> CLF --> ORQ
+  end
+
+  subgraph MODELO["🤖 MODELO DE LENGUAJE"]
+    direction TB
+    RT["<b>🤖 router_llm.py</b><br/>→ _comun/llm_router.py<br/>Anthropic · OpenAI · Gemini<br/>respaldos · traduce herramientas"]:::ext
+    PROV(["☁️ Proveedor del LLM<br/>clave en .env"]):::ext
+    RT --> PROV
+  end
+
+  subgraph HERR["🧰 HERRAMIENTAS · tools.py (12)"]
+    direction TB
+    T1["📦 catálogo · ficha<br/>comparar · recomendar<br/><i>comparador.py</i>"]:::tool
+    T2["🚚 cotizar_envio<br/><i>envio.py</i>"]:::tool
+    T3["💳 reservar · cobrar · cancelar<br/>mis_pedidos · consultar_pedido<br/>consultar_stock"]:::tool
+    T4["🔎 buscar_politica<br/><i>rag_service.py</i>"]:::tool
+  end
+
+  subgraph DATOS["DATOS"]
+    direction TB
+    DB[("<b>🗄️ SQLite</b><br/>data/tienda.db<br/>productos · pedidos<br/>pagos · mensajes")]:::data
+    TAR["🚚 data/tarifas_envio.json<br/>43 distritos"]:::data
+    PDF["🔎 pdfs/<br/>política + 2 guías<br/>índice RAG"]:::data
+    FAQ["❓ data/faq.json<br/>17 FAQs"]:::data
+    CAT["📦 data/catalogo.json<br/>50 productos"]:::data
+    LOG["📜 data/logs/<br/>eventos.jsonl"]:::data
+  end
+
+  UI -- "HTTP · JSON" --> EP
+  EP --> SEG
+  ORQ -- "mensajes + 12 esquemas" --> RT
+  RT -. "tool_calls" .-> ORQ
+  ORQ --> T1
+  ORQ --> T2
+  ORQ --> T3
+  ORQ --> T4
+  CLF --> FAQ
+  T1 --> DB
+  T2 --> TAR
+  T2 --> DB
+  T3 --> DB
+  T4 --> PDF
+  ORQ --> LOG
+  CAT -. "se carga al iniciar" .-> DB
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

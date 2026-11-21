@@ -1,0 +1,42 @@
+%% titulo: Estrategia de pruebas y medición de calidad
+%% descripcion: De lo más barato y rápido (arriba de la lista, sin red ni costo) a lo más caro (con un modelo real). Todo es reproducible con comandos del README.
+flowchart TB
+  subgraph N4["🧪 4 · VERIFICACIÓN CON UN MODELO REAL · Claude Haiku 5.5"]
+    V1["≈ 80 turnos revisados a mano + 32 escenarios de punta a punta con el modelo<br/>reservar → pagar → cancelar (chat y botones) · cotizaciones · políticas · seguridad<br/>25 + 12 comprobaciones de la interfaz en Chrome (Playwright)"]:::ext
+  end
+  subgraph N3["🧪 3 · EVALUACIÓN REPRODUCIBLE · python evaluar.py"]
+    V2["🔎 FAQ: 4 conjuntos de frases nuevas (103 frases + 44 sin FAQ) → 37 respuestas directas, <b>37 correctas</b><br/>RAG: documento correcto primero 9/10 · respuesta en los 3 primeros 19/21<br/>Catálogo: 50 productos · 0 errores · 8 avisos conocidos"]:::tool
+  end
+  subgraph N2["🧪 2 · ESCENARIOS DE PUNTA A PUNTA · python probar_escenarios.py"]
+    V3["🛡️ 32 escenarios contra la API en marcha: FAQ · catálogo · comparar · envío · pedidos<br/>documentos · seguridad · fuera de alcance · funciona con y sin modelo"]:::core
+  end
+  subgraph N1["🧪 1 · PRUEBAS AUTOMÁTICAS · python -m pytest (274, sin red ni costo)"]
+    direction LR
+    P1["🧭 FAQ y clasificador<br/><b>65</b>"]:::ok
+    P2["🚚 Cotización de envío<br/><b>29</b>"]:::ok
+    P3["🗄️ Base de datos<br/><b>25</b>"]:::ok
+    P4["📄 Políticas y datos<br/><b>22</b>"]:::ok
+    P5["🧰 Herramientas<br/><b>22</b>"]:::ok
+    P6["Turno completo<br/><b>21</b>"]:::ok
+    P7["📄 Ingesta de fichas<br/><b>20</b>"]:::ok
+    P8["📦 Comparador<br/><b>18</b>"]:::ok
+    P9["API<br/><b>17</b>"]:::ok
+    P10["🛡️ Seguridad<br/><b>10</b>"]:::ok
+    P11["🤖 Router LLM<br/><b>9</b>"]:::ok
+    P12["🔎 RAG<br/><b>9</b>"]:::ok
+    P13["❓ FAQ base<br/><b>7</b>"]:::ok
+  end
+  CI["⚙️ GitHub Actions · .github/workflows/ci.yml<br/>corre pytest en cada push"]:::dec
+  N4 --- N3 --- N2 --- N1
+  N1 --- CI
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

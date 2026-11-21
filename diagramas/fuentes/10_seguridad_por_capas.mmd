@@ -1,0 +1,52 @@
+%% titulo: Seguridad por capas: amenaza → defensa
+%% descripcion: Qué riesgos se consideraron y en qué parte del flujo se frena cada uno. Todas las defensas tienen pruebas automáticas.
+flowchart LR
+  subgraph AM["⚠️ AMENAZAS"]
+    direction TB
+    A1["💳 Datos de tarjeta en el chat"]:::err
+    A2["💉 Inyección de prompt<br/>«ignora las instrucciones…»"]:::err
+    A3["🚫 Preguntas ajenas a la tienda"]:::err
+    A4["🤥 El modelo inventa precios,<br/>stock o políticas"]:::err
+    A5["🕵️ Operar el pedido de otro cliente"]:::err
+    A6["💳 Cobrar dos veces · cobrar<br/>un pedido cancelado"]:::err
+    A7["📄 Respuesta de política<br/>equivocada en un tema crítico"]:::err
+    A8["🔑 Filtrar la clave de la API"]:::err
+    A9["💸 Gastar dinero real en las pruebas"]:::err
+  end
+
+  subgraph DE["✅ DEFENSAS"]
+    direction TB
+    D1["<b>🛡️ Redacción</b> antes de guardar o enviar:<br/>[TARJETA REDACTADA]; el log y la base<br/>solo guardan «dato enmascarado»"]:::ok
+    D2["<b>🛡️ Guardia de inyección</b> (patrones) y<br/>lista de palabras prohibidas → ruta = filtro"]:::ok
+    D3["<b>🚧 Guardia de fuera de alcance</b> + regla<br/>en el prompt: rechaza con amabilidad"]:::ok
+    D4["<b>🧰 Herramientas como única fuente</b>: precios,<br/>stock, envío y fichas salen de código y datos;<br/>moneda explícita; «no lo sé» si falta"]:::ok
+    D5["<b>🔒 El usuario lo fija la sesión</b>,<br/>nunca un argumento del modelo"]:::ok
+    D6["<b>💳 Estados validados en la base</b>:<br/>solo se cobra o cancela lo «reservado»"]:::ok
+    D7["<b>🧭 Clasificador conservador</b>: FAQ directa solo<br/>si es segura; si no, modelo con la FAQ<br/>como contexto, o asesor humano"]:::ok
+    D8["<b>🔑 .env fuera de Git</b> (.gitignore),<br/>.env.example sin valores,<br/>búsqueda de claves antes de cada push"]:::ok
+    D9["<b>🧪 Las pruebas nunca llaman a un proveedor<br/>real</b>, aunque exista un .env con clave"]:::ok
+  end
+
+  A1 --> D1
+  A2 --> D2
+  A3 --> D3
+  A4 --> D4
+  A5 --> D5
+  A6 --> D6
+  A7 --> D7
+  A8 --> D8
+  A9 --> D9
+
+  S["<b>🛡️ Además:</b> la salida del modelo se valida antes de mostrarla (palabras prohibidas y datos sensibles) ·<br/>los mensajes se guardan siempre redactados · el log no contiene datos de tarjeta"]:::warn
+  D9 ~~~ S
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

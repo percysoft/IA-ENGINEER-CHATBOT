@@ -1,0 +1,56 @@
+%% titulo: Mapa de la interfaz web y cómo se conectan sus partes
+%% descripcion: static/index.html, un solo archivo sin dependencias externas. Las flechas muestran qué acción lleva a qué parte.
+flowchart TB
+  subgraph TOP["🖥️ BARRA SUPERIOR"]
+    direction LR
+    LG["⚡ ElectroBot<br/>ElectroHogar"]:::ui
+    PD["🎬 Píldora de modo<br/>🟠 Demo · 🟢 Modelo: …"]:::ui
+    CL["Cliente<br/>(historial propio)"]:::ui
+    TM["🌓 Tema<br/>claro / oscuro"]:::ui
+  end
+
+  subgraph CHAT["CHAT · izquierda"]
+    direction TB
+    HERO["<b>🖥️ Bienvenida</b><br/>6 consultas sugeridas"]:::core
+    MSG["<b>🖥️ Conversación</b><br/>respuestas con listas y tablas<br/>insignias: ruta · modo · ms · herramientas · turno"]:::core
+    MINI["<b>🖥️ Tarjetas de producto</b><br/>precio · clase energética · stock"]:::core
+    ENT["Caja de mensaje<br/>Enter envía"]:::core
+    HERO --> MSG
+    MSG --> MINI
+    ENT --> MSG
+  end
+
+  subgraph DOCK["🖥️ PANEL · derecha (3 pestañas)"]
+    direction TB
+    subgraph T1["🛍️ Catálogo"]
+      CT["📦 búsqueda · 10 categorías<br/>los 50 productos"]:::tool
+    end
+    subgraph T2["📦 Pedidos"]
+      PE["💳 totales pendiente / pagado<br/>tarjetas por pedido<br/>[Pagar con tarjeta] [Cancelar]"]:::tool
+    end
+    subgraph T3["📈 Actividad"]
+      AC["📜 métricas p50 · p95 · tokens<br/>turnos por ruta<br/>log en vivo con filtros"]:::tool
+    end
+  end
+
+  FICHA["<b>🖥️ Ficha técnica</b> (diálogo)<br/>todas las especificaciones · garantía<br/>[Reservar 1 unidad] [Preguntar al bot] [Comparar]<br/>enlace a la ficha oficial EPREL"]:::ok
+
+  HERO -- "clic en una sugerencia" --> MSG
+  MINI -- "clic" --> FICHA
+  CT -- "clic en un producto" --> FICHA
+  FICHA -- "se envía como mensaje" --> ENT
+  PE -- "Pagar / Cancelar = mensaje al chat" --> ENT
+  MSG -- "clic en «turno t-…»" --> AC
+  MSG -- "actualiza tras cada respuesta" --> PE
+  PD -. "los botones de reservar y pagar<br/>se habilitan solo con modelo" .-> FICHA
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

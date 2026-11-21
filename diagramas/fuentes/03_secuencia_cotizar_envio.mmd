@@ -1,0 +1,45 @@
+%% titulo: Secuencia de un turno con herramientas: cotizar un envío
+%% descripcion: Ejemplo real: «lavadora Signature a San Borja, cuarto piso sin ascensor» → S/ 65 (uno de los ejemplos resueltos de la política de la tienda).
+sequenceDiagram
+  autonumber
+  actor U as 👤 Cliente
+  participant UI as 🖥️ Interfaz web
+  participant API as 🌐 API · FastAPI
+  participant CS as ⚙️ ServicioChat
+  participant SEG as 🛡️ security.py
+  participant FAQ as ❓ faq_service
+  participant LLM as 🤖 Modelo (LLM)
+  participant TL as 🧰 tools.py
+  participant ENV as 🚚 envio.py
+  participant DB as 🗄️ SQLite
+  participant LOG as 📜 logs.py
+
+  U->>UI: «lavadora Signature a San Borja, cuarto piso sin ascensor»
+  UI->>API: POST /api/chat {mensaje, usuario_id}
+  API->>CS: responder(mensaje, usuario)
+  CS->>SEG: redactar datos sensibles + guardias
+  SEG-->>CS: limpio
+  CS->>FAQ: clasificar(mensaje)
+  Note over CS,FAQ: nombra un distrito de Lima → debe ir al modelo, no a una FAQ
+  CS->>FAQ: contexto() · FAQs parecidas
+  CS->>LLM: instrucciones + FAQs verificadas + historial + 12 herramientas
+  LLM-->>CS: tool_call buscar_productos("lavadora Signature")
+  CS->>TL: ejecutar(buscar_productos)
+  TL->>DB: select productos
+  DB-->>TL: LAV-2903304 · 349 USD · es_pesado = true
+  TL-->>CS: resultado
+  CS->>LLM: resultado de la herramienta
+  LLM-->>CS: tool_call cotizar_envio(San Borja, [LAV-2903304], niveles = 3)
+  CS->>TL: ejecutar(cotizar_envio)
+  TL->>ENV: cotizar()
+  Note over ENV: base San Borja S/ 15<br/>+ manejo 1 equipo pesado S/ 20<br/>+ 3 niveles × S/ 10 = S/ 65
+  ENV-->>TL: estado = cotizado · total = 65
+  TL-->>CS: resultado
+  CS->>LLM: resultado de la herramienta
+  LLM-->>CS: texto final con el desglose
+  CS->>SEG: validar la salida
+  CS->>DB: guardar el turno (mensajes redactados · ruta · tokens)
+  CS->>LOG: turno.fin
+  CS-->>API: RespuestaChat
+  API-->>UI: JSON (respuesta · herramientas · tokens)
+  UI-->>U: respuesta + tarjeta del producto + insignias

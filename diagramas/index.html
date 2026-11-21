@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagramas ElectroBot</title>
+<style>
+:root{--bg:#f1f5f9;--panel:#fff;--tx:#0f172a;--mut:#64748b;--bd:#e2e8f0;--ac:#4f46e5;--ac2:#eef2ff;--sh:0 1px 3px rgba(15,23,42,.12)}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){--bg:#0b1020;--panel:#151b2e;--tx:#e5e9f5;--mut:#94a3b8;--bd:#2a3350;--ac:#818cf8;--ac2:#1e2547;--sh:none}}
+:root[data-tema=oscuro]{--bg:#0b1020;--panel:#151b2e;--tx:#e5e9f5;--mut:#94a3b8;--bd:#2a3350;--ac:#818cf8;--ac2:#1e2547;--sh:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{background:linear-gradient(135deg,#2f6fed,#6a4df0);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:19px}
+header small{opacity:.9}
+.sp{flex:1}
+button,input{font:inherit}
+.btn{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 11px;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.3)}
+main{flex:1;display:flex;min-height:0}
+nav{width:310px;background:var(--panel);border-right:1px solid var(--bd);display:flex;flex-direction:column;min-height:0}
+#buscar{margin:12px;padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+#lista{overflow:auto;padding:0 8px 12px;flex:1}
+.cat{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:14px 8px 6px}
+.item{display:flex;gap:10px;align-items:center;padding:7px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.item:hover{background:var(--ac2)}
+.item.on{background:var(--ac2);border-color:var(--ac)}
+.item img{width:74px;height:46px;object-fit:cover;object-position:top left;border-radius:6px;border:1px solid var(--bd);background:#fff;flex:none}
+.item b{display:block;font-size:13.5px;line-height:1.25}
+.item span{font-size:12px;color:var(--mut)}
+section{flex:1;display:flex;flex-direction:column;min-width:0}
+#info{padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--bd)}
+#info h2{margin:0 0 2px;font-size:18px}
+#info p{margin:0;color:var(--mut)}
+#rel{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px}
+#rel a{background:var(--ac2);color:var(--ac);border:1px solid var(--ac);padding:2px 10px;border-radius:99px;cursor:pointer;text-decoration:none}
+code{background:var(--ac2);padding:1px 6px;border-radius:5px;font-size:12.5px}
+#visor{flex:1;position:relative;overflow:hidden;background:var(--bg);cursor:grab;touch-action:none}
+#visor.arr{cursor:grabbing}
+#img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;box-shadow:0 6px 30px rgba(0,0,0,.2);background:#fff;max-width:none}
+#ctl{position:absolute;right:14px;bottom:14px;display:flex;gap:6px;background:var(--panel);border:1px solid var(--bd);border-radius:10px;padding:5px;box-shadow:var(--sh)}
+#ctl button{background:transparent;color:var(--tx);border:0;border-radius:6px;padding:5px 10px;cursor:pointer}
+#ctl button:hover{background:var(--ac2)}
+#ayuda{position:absolute;left:14px;bottom:14px;font-size:12px;color:var(--mut);background:var(--panel);border:1px solid var(--bd);padding:4px 10px;border-radius:8px}
+#zoom{min-width:48px;text-align:center;align-self:center;font-size:13px;color:var(--mut)}
+@media(max-width:800px){nav{position:absolute;z-index:5;height:calc(100% - 56px);transform:translateX(-100%);transition:.2s;top:56px}nav.abierto{transform:none}#ayuda{display:none}}
+#menu{display:none}@media(max-width:800px){#menu{display:inline-block}}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn" id="menu">☰</button>
+  <h1>ElectroBot · Diagramas interactivos</h1><small>Proyecto final · Diseño e Implementación de Chatbots</small>
+  <div class="sp"></div>
+  <button class="btn" id="tema" title="Tema">◐ Tema</button>
+  <button class="btn" id="pant" title="Pantalla completa (F)">⛶ Pantalla completa</button>
+  <a class="btn" id="desc" download style="text-decoration:none">⬇ PNG</a>
+</header>
+<main>
+  <nav id="nav"><input id="buscar" placeholder="Buscar diagrama o archivo…" autocomplete="off"><div id="lista"></div></nav>
+  <section>
+    <div id="info"><h2 id="t"></h2><p id="d"></p><div id="rel"></div></div>
+    <div id="visor">
+      <img id="img" alt="">
+      <div id="ayuda">Rueda: zoom · Arrastra: mover · Doble clic: ajustar · ← → cambiar · F pantalla completa</div>
+      <div id="ctl"><button id="mas">＋</button><span id="zoom">100%</span><button id="menos">－</button><button id="ajus" title="Ajustar al ancho">Ajustar</button><button id="uno" title="Tamaño real">1:1</button></div>
+    </div>
+  </section>
+</main>
+<script>
+const D=[
+{id:"01_arquitectura_general",c:"Visión general",t:"Arquitectura general",d:"Componentes, datos y servicios externos de izquierda a derecha. Cada caja es un archivo o carpeta real.",f:["app.py","chat_service.py","tools.py","db.py"],r:["02_flujo_de_un_turno","09_herramientas_del_modelo","06_modelo_de_datos","13_despliegue_y_configuracion"]},
+{id:"02_flujo_de_un_turno",c:"Visión general",t:"Flujo de un mensaje",d:"Las cinco etapas de un turno: redacción, guardias, clasificador, modelo con herramientas y cierre.",f:["chat_service.py","security.py"],r:["04_clasificador_de_mensajes","02b_modelo_y_herramientas","10_seguridad_por_capas"]},
+{id:"02b_modelo_y_herramientas",c:"Visión general",t:"Bucle del modelo con herramientas",d:"El modelo decide qué herramienta usar, el sistema la ejecuta y el resultado vuelve al modelo (hasta 5 rondas). Sin proveedor, modo demo.",f:["chat_service.py","_comun/llm_router.py"],r:["09_herramientas_del_modelo","03_secuencia_cotizar_envio"]},
+{id:"14_mapa_de_la_interfaz",c:"Visión general",t:"Mapa de la interfaz web",d:"Partes de static/index.html y qué acción lleva a qué parte.",f:["static/index.html"],r:["11_estados_del_pedido","01_arquitectura_general"]},
+{id:"04_clasificador_de_mensajes",c:"Conversación",t:"Clasificador: FAQ, modelo o asesor",d:"Reglas en orden con un ejemplo real de cada resultado. Prioriza no equivocarse en temas críticos.",f:["chat_service.py","faq_service.py","data/faq.json"],r:["02_flujo_de_un_turno","12_pruebas_y_calidad"]},
+{id:"03_secuencia_cotizar_envio",c:"Conversación",t:"Secuencia: cotizar un envío",d:"Quién llama a quién, paso a paso, desde que el cliente pregunta hasta la respuesta.",f:["tools.py","envio.py"],r:["08_cotizacion_de_envio","02b_modelo_y_herramientas"]},
+{id:"09_herramientas_del_modelo",c:"Conversación",t:"Las 12 herramientas",d:"Qué toca cada herramienta. Las reglas de negocio viven en el código, no en el prompt.",f:["tools.py","db.py","comparador.py","envio.py","rag_service.py"],r:["11_estados_del_pedido","08_cotizacion_de_envio","07_pipeline_rag"]},
+{id:"08_cotizacion_de_envio",c:"Negocio",t:"Cotización de envío",d:"Árbol de decisión de la tarifa con los ejemplos resueltos del PDF (S/ 35, 65, 100, 15).",f:["envio.py","data/tarifas_envio.json"],r:["03_secuencia_cotizar_envio","09_herramientas_del_modelo"]},
+{id:"11_estados_del_pedido",c:"Negocio",t:"Ciclo de vida de un pedido",d:"Reservado → pagado o cancelado. Las reglas se validan en la base de datos.",f:["db.py"],r:["09_herramientas_del_modelo","06_modelo_de_datos"]},
+{id:"06_modelo_de_datos",c:"Datos",t:"Modelo de datos (SQLite)",d:"Cinco tablas en data/tienda.db. Los mensajes se guardan siempre redactados.",f:["db.py"],r:["05_pipeline_de_datos","11_estados_del_pedido"]},
+{id:"05_pipeline_de_datos",c:"Datos",t:"Pipeline de datos",d:"De los 50 PDF EPREL al catálogo validado.",f:["ingesta/extraer_fichas.py","ingesta/construir_catalogo.py","ingesta/validar_catalogo.py"],r:["06_modelo_de_datos","12_pruebas_y_calidad"]},
+{id:"07_pipeline_rag",c:"Datos",t:"Pipeline RAG",d:"Indexación de políticas y guías, y consulta con MMR cuando el modelo usa buscar_politica.",f:["rag_service.py","pdfs/"],r:["09_herramientas_del_modelo","12_pruebas_y_calidad"]},
+{id:"10_seguridad_por_capas",c:"Calidad y entrega",t:"Seguridad por capas",d:"Amenazas y la defensa de cada una. Todas tienen pruebas automáticas.",f:["security.py",".gitignore"],r:["02_flujo_de_un_turno","12_pruebas_y_calidad"]},
+{id:"12_pruebas_y_calidad",c:"Calidad y entrega",t:"Pruebas y calidad",d:"De lo barato y rápido a lo caro con un modelo real: 274 pruebas, 32 escenarios, evaluación reproducible.",f:["tests/","evaluar.py","probar_escenarios.py"],r:["04_clasificador_de_mensajes","10_seguridad_por_capas"]},
+{id:"13_despliegue_y_configuracion",c:"Calidad y entrega",t:"Despliegue y configuración",d:"Ejecución local, .env, modos demo y real, y el notebook de Colab.",f:[".env.example","run.bat","collab/ElectroBot_Colab.ipynb"],r:["01_arquitectura_general","12_pruebas_y_calidad"]}
+];
+const $=s=>document.querySelector(s), img=$("#img"), vis=$("#visor");
+let cur=0,z=1,x=0,y=0,drag=null;
+const idx=id=>D.findIndex(e=>e.id===id);
+
+function lista(q=""){
+  q=q.toLowerCase();let h="",cat="";
+  D.forEach((e,i)=>{
+    const txt=(e.t+" "+e.d+" "+e.f.join(" ")+" "+e.id).toLowerCase();
+    if(q&&!txt.includes(q))return;
+    if(e.c!==cat){cat=e.c;h+=`<div class="cat">${cat}</div>`}
+    h+=`<div class="item ${i===cur?"on":""}" data-i="${i}"><img loading="lazy" src="${e.id}.png" alt=""><div><b>${e.t}</b><span>${e.id.split("_")[0]}</span></div></div>`;
+  });
+  $("#lista").innerHTML=h||'<div class="cat">Sin resultados</div>';
+}
+function ver(i){
+  cur=(i+D.length)%D.length;const e=D[cur];
+  $("#t").textContent=e.t;$("#d").textContent=e.d;
+  $("#rel").innerHTML="<span>Archivos:</span>"+e.f.map(f=>`<code>${f}</code>`).join("")+
+    "<span style='margin-left:8px'>Relacionados:</span>"+e.r.map(r=>`<a data-i="${idx(r)}">${D[idx(r)].t}</a>`).join("");
+  $("#desc").href=e.id+".png";$("#desc").download=e.id+".png";
+  img.onload=ajustar;img.src=e.id+".png";
+  history.replaceState(null,"","#"+e.id);
+  lista($("#buscar").value);
+  $("#nav").classList.remove("abierto");
+}
+function aplicar(){img.style.transform=`translate(${x}px,${y}px) scale(${z})`;$("#zoom").textContent=Math.round(z*100)+"%"}
+function ajustar(){
+  const w=img.naturalWidth,h=img.naturalHeight,W=vis.clientWidth-40,H=vis.clientHeight-40;
+  z=Math.min(W/w,H/h);x=(vis.clientWidth-w*z)/2;y=(vis.clientHeight-h*z)/2;aplicar();
+}
+function zoomEn(f,cx,cy){
+  const n=Math.min(8,Math.max(.05,z*f));f=n/z;
+  x=cx-(cx-x)*f;y=cy-(cy-y)*f;z=n;aplicar();
+}
+vis.addEventListener("wheel",e=>{e.preventDefault();const r=vis.getBoundingClientRect();zoomEn(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+vis.addEventListener("pointerdown",e=>{if(e.target.closest("#ctl"))return;drag={x:e.clientX-x,y:e.clientY-y};vis.classList.add("arr");vis.setPointerCapture(e.pointerId)});
+vis.addEventListener("pointermove",e=>{if(!drag)return;x=e.clientX-drag.x;y=e.clientY-drag.y;aplicar()});
+vis.addEventListener("pointerup",()=>{drag=null;vis.classList.remove("arr")});
+vis.addEventListener("dblclick",e=>{if(!e.target.closest("#ctl"))ajustar()});
+const c=()=>[vis.clientWidth/2,vis.clientHeight/2];
+$("#mas").onclick=()=>zoomEn(1.3,...c());$("#menos").onclick=()=>zoomEn(1/1.3,...c());
+$("#ajus").onclick=ajustar;$("#uno").onclick=()=>{z=1;x=(vis.clientWidth-img.naturalWidth)/2;y=20;aplicar()};
+$("#lista").onclick=e=>{const it=e.target.closest(".item");if(it)ver(+it.dataset.i)};
+$("#rel").onclick=e=>{const a=e.target.closest("a");if(a)ver(+a.dataset.i)};
+$("#buscar").oninput=e=>lista(e.target.value);
+$("#menu").onclick=()=>$("#nav").classList.toggle("abierto");
+function pant(){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+$("#pant").onclick=pant;
+$("#tema").onclick=()=>{const r=document.documentElement,o=r.dataset.tema==="oscuro"||(!r.dataset.tema&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.tema=o?"claro":"oscuro";try{localStorage.tema=r.dataset.tema}catch(_){}};
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT")return;
+  if(e.key==="ArrowRight")ver(cur+1);else if(e.key==="ArrowLeft")ver(cur-1);
+  else if(e.key==="f"||e.key==="F")pant();else if(e.key==="+"||e.key==="=")zoomEn(1.3,...c());
+  else if(e.key==="-")zoomEn(1/1.3,...c());else if(e.key==="0")ajustar();
+});
+addEventListener("resize",ajustar);
+try{if(localStorage.tema)document.documentElement.dataset.tema=localStorage.tema}catch(_){}
+ver(Math.max(0,idx(location.hash.slice(1))));
+</script>
+</body>
+</html>

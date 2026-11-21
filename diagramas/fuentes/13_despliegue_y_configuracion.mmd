@@ -1,0 +1,45 @@
+%% titulo: Despliegue y configuración
+%% descripcion: Hoy el bot corre en una sola máquina (local). El modo se decide solo por el contenido del .env: sin clave funciona en modo demo.
+flowchart LR
+  subgraph PC["💻 MÁQUINA DEL USUARIO · Python 3.12"]
+    direction TB
+    NAV(["🌐 Navegador<br/>http://127.0.0.1:8032"]):::ui
+    PROC["<b>🌐 uvicorn app:app</b><br/>un solo proceso<br/>FastAPI + núcleo + herramientas"]:::core
+    DBF[("🗄️ data/tienda.db<br/>SQLite en un archivo")]:::data
+    LGF["📜 data/logs/eventos.jsonl"]:::data
+    HF["🔎 Caché del modelo de embeddings<br/>≈ 211 MB · si falta, usa TF-IDF"]:::data
+    NAV <--> PROC
+    PROC --> DBF
+    PROC --> LGF
+    PROC --> HF
+  end
+
+  ENV["<b>🤖 .env</b> (no se sube a Git)<br/>LLM_BASE_URL · LLM_API_KEY · LLM_MODEL<br/>FAQ_UMBRAL 0,55 · RAG_K 8→3 · MMR 0,5<br/>CHUNK 110/20 · MAX_VUELTAS 5 · PORT 8032"]:::warn
+  API(["☁️ API del proveedor de LLM<br/>Anthropic · OpenAI · Gemini"]):::ext
+  LAN["<b>🌐 Lanzadores</b><br/>run.bat (Windows) · run.command (macOS/Linux)<br/>python -m uvicorn app:app --port 8032<br/>Colab: collab/ElectroBot_Colab.ipynb"]:::tool
+
+  subgraph GH["🐙 GITHUB"]
+    direction TB
+    REPO["🐙 Repositorio<br/>percysoft/IA-ENGINEER-CHATBOT"]:::data
+    CI["🐙 GitHub Actions<br/>pytest en cada push"]:::dec
+    REPO --> CI
+  end
+
+  ENV -. "configura" .-> PROC
+  PROC -- "solo si hay clave" --> API
+  LAN -. "arranca" .-> PROC
+  REPO -. "git clone" .-> PC
+
+  M["<b>🔎 Dos modos</b><br/>• <b>Demo</b> (sin clave): busca · compara · recomienda · cotiza envío · FAQs<br/>• <b>Real</b> (con clave): conversa, reserva, cobra y cancela pedidos<br/><br/><b>No implementado:</b> despliegue en la nube ni contenedor (Docker)"]:::ok
+  API ~~~ M
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

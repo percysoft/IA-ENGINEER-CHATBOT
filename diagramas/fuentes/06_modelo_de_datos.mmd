@@ -1,0 +1,66 @@
+%% titulo: Modelo de datos (SQLite)
+%% descripcion: Cinco tablas en data/tienda.db. El catálogo se carga desde catalogo.json; los mensajes se guardan SIEMPRE redactados.
+erDiagram
+  USUARIOS ||--o{ PEDIDOS : "realiza"
+  PRODUCTOS ||--o{ PEDIDOS : "se pide en"
+  PEDIDOS ||--o{ PAGOS : "se cobra con"
+  USUARIOS ||--o{ MENSAJES : "conversa"
+
+  USUARIOS {
+    string id PK "identificador del cliente"
+    string nombre
+    string email
+    string creado_en
+  }
+  PRODUCTOS {
+    string codigo PK "LAV-2903304"
+    string nombre
+    string categoria "10 categorías"
+    float precio "en USD"
+    string specs "resumen legible"
+    int stock
+    string marca
+    string modelo
+    string clase_energetica "A a G · A+++ a D"
+    int codigo_eprel
+    string ficha_pdf
+    string specs_json "ficha técnica completa"
+    int es_pesado "1 pesado · 0 ligero · NULL pendiente"
+    string es_pesado_origen
+    int garantia_meses "de la ficha · NULL si no figura"
+  }
+  PEDIDOS {
+    string id PK "PED-XXXXXXXX"
+    string usuario_id FK
+    string codigo FK
+    int cantidad
+    float precio_unitario
+    float total
+    string estado "reservado · pagado · cancelado"
+    string creado_en
+  }
+  PAGOS {
+    string id PK "PAG-XXXXXXXX"
+    string pedido_id FK
+    string metodo "tarjeta · efectivo · transferencia"
+    float monto
+    string estado
+    string creado_en
+  }
+  MENSAJES {
+    string id PK
+    string turno_id "reconstruye un turno en el log"
+    string sesion_id
+    string usuario_id
+    string rol "user · assistant"
+    string contenido_redactado "NUNCA el dato original"
+    string ruta "faq · filtro · herramientas · rag · accion · demo"
+    string fuente
+    string faq_id
+    float similitud
+    int tokens_entrada
+    int tokens_salida
+    int latencia_ms
+    string herramientas_json
+    string creado_en
+  }

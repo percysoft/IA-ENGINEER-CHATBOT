@@ -1,0 +1,53 @@
+%% titulo: Pipeline de datos: de las fichas PDF al catálogo y las FAQs
+%% descripcion: Proceso OFFLINE que construye todo lo que el bot lee. Cada paso es un script de ingesta/ y tiene su validación.
+flowchart LR
+  subgraph ENTRADAS["ENTRADAS"]
+    direction TB
+    F["📄 50 fichas EPREL (PDF)<br/>10 categorías · fichas/"]:::data
+    X["📊 Resumen_Productos.xlsx<br/>marca · modelo · precio (45)"]:::data
+    PC["💲 precios_complementarios.json<br/>5 televisores (estimados)"]:::data
+    POL["📄 politicas_tienda_electrodomesticos_2.pdf<br/>política de la tienda (equipo)"]:::data
+    TARIF["🚚 data/tarifas_envio.json<br/>43 distritos · 7 tarifas"]:::data
+  end
+
+  subgraph PROC["PROCESO · ingesta/"]
+    direction TB
+    E1["<b>⛏️ extraer_fichas.py</b><br/>reglas por categoría (reglamentos UE distintos)<br/>une guiones · números «1 785» · mm→cm<br/>garantía en 4 formatos"]:::core
+    E2["<b>🏗️ construir_catalogo.py</b><br/>une fichas + Excel · nombre comercial<br/>stock sintético (semilla 2026)<br/>es_pesado · garantía_meses"]:::core
+    E3["<b>✅ validar_catalogo.py</b><br/>duplicados · precio · stock · PDF existe<br/>campos obligatorios · pesadas por categoría"]:::seg
+    E4["<b>📘 politicas.py</b><br/>17 FAQs desde el PDF de la tienda<br/>2 guías PDF (reportlab)"]:::core
+  end
+
+  subgraph SALIDAS["SALIDAS · lo que lee el bot"]
+    direction TB
+    S1["📦 data/catalogo.json<br/>50 productos · 0 errores · 8 avisos"]:::ok
+    S2["❓ data/faq.json<br/>17 FAQs · 8–16 variaciones"]:::ok
+    S3["🔎 pdfs/<br/>política + guías · 32 fragmentos RAG"]:::ok
+  end
+
+  DBX[("🗄️ SQLite<br/>db.inicializar()<br/>migra sin perder pedidos")]:::data
+  RAGX["🔎 Índice RAG<br/>embeddings en memoria"]:::tool
+
+  F --> E1 --> E2
+  X --> E2
+  PC --> E2
+  E2 --> E3
+  E3 -- "0 errores" --> S1
+  POL --> E4
+  TARIF -. "cifras de envío" .-> E4
+  E4 --> S2
+  E4 --> S3
+  POL -. "se indexa tal cual" .-> S3
+  S1 --> DBX
+  S3 --> RAGX
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a

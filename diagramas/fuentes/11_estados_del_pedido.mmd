@@ -1,0 +1,24 @@
+%% titulo: Ciclo de vida de un pedido
+%% descripcion: Tres estados. Solo un pedido «reservado» puede cobrarse o cancelarse; esas reglas se validan en la base de datos, no en el modelo.
+stateDiagram-v2
+  direction LR
+  [*] --> reservado: reservar_pedido
+  reservado --> pagado: cobrar_pedido
+  reservado --> cancelado: cancelar_pedido
+  pagado --> [*]
+  cancelado --> [*]
+
+  note right of reservado
+    Descuenta el stock en la misma
+    transacción (dos reservas simultáneas
+    nunca venden lo mismo dos veces).
+  end note
+  note right of pagado
+    No se cobra dos veces ni se cancela
+    desde el bot: se deriva a Atención
+    al Cliente (devolución o cambio).
+  end note
+  note right of cancelado
+    Devuelve las unidades al stock.
+    Un pedido cancelado no se puede cobrar.
+  end note

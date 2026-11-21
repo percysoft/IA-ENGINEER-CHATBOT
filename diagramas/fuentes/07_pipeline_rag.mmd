@@ -1,0 +1,40 @@
+%% titulo: RAG: cómo el bot consulta la política y las guías
+%% descripcion: Arriba, la indexación (una vez al iniciar). Abajo, la consulta cuando el modelo usa la herramienta buscar_politica.
+flowchart LR
+  subgraph IDX["INDEXACIÓN · al iniciar el servidor"]
+    direction LR
+    P["📄 pdfs/<br/>• política de la tienda<br/>• guía de etiqueta energética<br/>• guía de compra"]:::data --> L["<b>leer_pdf</b><br/>pypdf · por página"]:::core
+    L --> T["<b>trocear</b><br/>oraciones (spaCy o regex)<br/>110 palabras · solape 20<br/>mínimo 12 palabras"]:::core
+    T --> C["<b>32 fragmentos</b><br/>documento · página · texto"]:::data
+    C --> E{{"¿modelo de<br/>embeddings disponible?"}}:::dec
+    E -- "sí" --> EM["<b>Embeddings locales</b><br/>granite-embedding-97m<br/>multilingüe · ≈ 200 MB"]:::tool
+    E -- "no" --> TF["<b>TF-IDF</b><br/>1–2 palabras<br/>respaldo sin descargas"]:::tool
+    EM --> M[("matriz de vectores<br/>en memoria")]:::data
+    TF --> M
+  end
+
+  subgraph QRY["🔎 CONSULTA · cuando el modelo llama buscar_politica"]
+    direction LR
+    Q(["❓ pregunta del modelo<br/>p. ej. «clase de centrifugado»"]):::ui --> V["vectoriza la pregunta"]:::core
+    V --> S["similitud coseno<br/>8 candidatos"]:::core
+    S --> MMR["<b>MMR</b> (λ = 0,5)<br/>elige 3 relevantes<br/>y distintos entre sí"]:::core
+    MMR --> U{{"¿supera el umbral?<br/>0,35 denso · 0,08 TF-IDF"}}:::dec
+    U -- "sí" --> H["<b>3 hallazgos</b><br/>documento · página<br/>texto · puntuación"]:::ok
+    U -- "no" --> N["«No hay políticas<br/>relacionadas»"]:::warn
+    H --> LLM(["🤖 el modelo responde<br/>y cita el documento"]):::ext
+  end
+
+  M -. "se consulta" .-> S
+  R["<b>🔎 Medido</b> (evaluar.py): documento correcto primero 9/10 ·<br/>la respuesta está en los 3 primeros fragmentos 19/21 (consultas cortas incluidas)<br/>Con fragmentos de 150 palabras eran 16/21: por eso 110/20"]:::warn
+  LLM ~~~ R
+
+  classDef ui fill:#dbeafe,stroke:#2563eb,color:#0f172a
+  classDef core fill:#e0e7ff,stroke:#4f46e5,color:#0f172a
+  classDef seg fill:#fee2e2,stroke:#dc2626,color:#0f172a
+  classDef dec fill:#fef9c3,stroke:#ca8a04,color:#0f172a
+  classDef ok fill:#dcfce7,stroke:#16a34a,color:#0f172a
+  classDef data fill:#d1fae5,stroke:#059669,color:#0f172a
+  classDef ext fill:#ffedd5,stroke:#ea580c,color:#0f172a
+  classDef tool fill:#f3e8ff,stroke:#9333ea,color:#0f172a
+  classDef warn fill:#fde68a,stroke:#d97706,color:#0f172a
+  classDef err fill:#fecaca,stroke:#b91c1c,color:#0f172a
