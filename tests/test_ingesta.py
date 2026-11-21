@@ -109,3 +109,19 @@ def test_el_validador_detecta_datos_rotos(catalogo):
     errores, _ = validar(roto)
     texto = " ".join(errores)
     assert "precio inválido" in texto and "duplicado" in texto and "no existe" in texto
+
+
+def test_la_garantia_se_extrae_de_los_cuatro_formatos_de_ficha():
+    from ingesta.extraer_fichas import _garantia_meses
+    assert _garantia_meses("garantía ofrecida por el proveedor: 24 meses") == 24          # lavadoras, lavavajillas
+    assert _garantia_meses("garantía ofrecida por el fabricante: 24 meses") == 24         # frigoríficos
+    assert _garantia_meses("garantía general ofrecida por el proveedor 2 Años") == 24     # televisores (años -> meses)
+    assert _garantia_meses("garantía ofrecida por el proveedor [meses] 12") == 12         # teléfonos y tabletas
+    assert _garantia_meses("sin ninguna mención") is None
+
+
+def test_35_de_50_productos_declaran_garantia_y_los_de_aire_calentador_y_bombillas_no(catalogo):
+    con = {p["categoria"] for p in catalogo["productos"] if p.get("garantia_proveedor_meses")}
+    sin = {p["categoria"] for p in catalogo["productos"] if not p.get("garantia_proveedor_meses")}
+    assert sum(bool(p.get("garantia_proveedor_meses")) for p in catalogo["productos"]) == 35
+    assert sin == {"aire_acondicionado", "calentador_agua", "fuente_luminosa"} and not (con & sin)

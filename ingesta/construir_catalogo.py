@@ -52,6 +52,28 @@ def nombre_producto(categoria: str, marca: str, modelo: str) -> str:
 
 ALIAS_CATEGORIA_EXCEL = {"Tableta": "tableta", "Teléfono inteligente": "telefono"}
 
+# Clasificación para el envío (política de la tienda): es_pesado = True / False / None (pendiente).
+#  · Siempre pesadas por categoría (el PDF las enumera): refrigeradoras, lavadoras y lavasecas
+#    (también secadoras, congeladoras y cocinas de pie, que no están en este catálogo).
+#  · El resto depende del peso embalado (>= 25 kg), dato que NO está en las fichas EPREL:
+#      - tabletas, teléfonos y bombillas: ligeras con certeza (ninguna llega a 25 kg);
+#      - televisores: ligeros por estimación (un 50" ronda los 10-15 kg), pendiente de confirmar;
+#      - lavavajillas, aires acondicionados y calentadores: NULL, hasta que la tienda verifique el peso.
+ES_PESADO_POR_CATEGORIA: dict[str, tuple[bool | None, str]] = {
+    "lavadora": (True, "categoria_pesada"), "lavasecadora": (True, "categoria_pesada"),
+    "frigorifico": (True, "categoria_pesada"),
+    "tableta": (False, "peso_imposible"), "telefono": (False, "peso_imposible"),
+    "fuente_luminosa": (False, "peso_imposible"),
+    "television": (False, "estimado_equipo"),
+    "lavavajillas": (None, "pendiente_de_verificar"), "aire_acondicionado": (None, "pendiente_de_verificar"),
+    "calentador_agua": (None, "pendiente_de_verificar"),
+}
+
+
+def clasificar_envio(categoria: str) -> dict[str, Any]:
+    pesado, origen = ES_PESADO_POR_CATEGORIA[categoria]
+    return {"es_pesado": pesado, "es_pesado_origen": origen}
+
 
 def leer_excel() -> dict[int, dict[str, Any]]:
     hoja = openpyxl.load_workbook(EXCEL, data_only=True)["Catalogo_EPREL"]
@@ -140,6 +162,7 @@ def construir() -> dict[str, Any]:
             "specs_detalle": f["specs_detalle"],
             "garantia_proveedor_meses": f.get("garantia_proveedor_meses"),
             "ficha_pdf": f["ficha_pdf"],
+            **clasificar_envio(categoria),
         })
 
     for p in rng.sample(productos, PRODUCTOS_SIN_STOCK):     # casos de "sin stock" para las pruebas

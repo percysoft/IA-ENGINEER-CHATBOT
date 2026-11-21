@@ -22,20 +22,35 @@ sys.path.insert(0, str(RAIZ / "tests"))
 
 import chat_service  # noqa: E402
 import rag_service  # noqa: E402
-from datos.faq_casos import CONJUNTO_A, CONJUNTO_B, NO_FAQ_A, NO_FAQ_B  # noqa: E402
+from datos.faq_casos import CONJUNTO_A, CONJUNTO_B, CONJUNTO_C, CONJUNTO_D, NO_FAQ_A, NO_FAQ_B, NO_FAQ_C, NO_FAQ_D  # noqa: E402
 
 # (pregunta, documento que debe aparecer)
+POLITICA = "politicas_tienda_electrodomesticos_2.pdf"
 CASOS_RAG = [
     ("¿qué significa la clase de centrifugado?", "Guia_Etiqueta_Energetica.pdf"),
-    ("¿cuánto tarda el reembolso?", "Politica_Devoluciones_y_Desistimiento.pdf"),
-    ("¿quién instala el aire acondicionado?", "Politica_Garantia_y_Servicio_Tecnico.pdf"),
+    ("¿cuánto tarda el reembolso?", POLITICA),
+    ("¿quién instala el aire acondicionado?", POLITICA),
     ("qué es el SEER", "Guia_Etiqueta_Energetica.pdf"),
     ("calentador de gas consumo en GJ", "Guia_Etiqueta_Energetica.pdf"),
     ("¿cuántos kg de lavadora para una familia?", "Guia_Compra_Electrodomesticos.pdf"),
-    ("¿qué pasa si el transportista pierde mi pedido?", "Politica_Envios_y_Entregas.pdf"),
-    ("¿el software del televisor entra en la garantía?", "Politica_Garantia_y_Servicio_Tecnico.pdf"),
-    ("¿guardan los datos de mi tarjeta?", "Politica_Pagos_y_Facturacion.pdf"),
+    ("¿qué hago si mi pedido llegó golpeado?", POLITICA),
+    ("¿cuánto cuesta el recojo por cambio de opinión?", POLITICA),
+    ("¿cómo presento un reclamo?", POLITICA),
     ("¿qué significa IP68?", "Guia_Etiqueta_Energetica.pdf"),
+]
+
+# (consulta, texto que DEBE aparecer en alguno de los 3 fragmentos): mide que la RESPUESTA llegue al modelo,
+# no solo el documento. Incluye consultas cortas, que son las que escribe el propio modelo.
+CASOS_RAG_TEXTO = [
+    ("clase de centrifugado", "humedad"), ("¿qué significa la clase de centrifugado?", "humedad"),
+    ("centrifugado", "humedad"), ("qué es el SEER", "SEER mide"), ("calentador de gas GJ", "gigajulios"),
+    ("IP68", "inmersión"), ("kg de lavadora para una familia", "9 o 10 kg"), ("temperatura de color bombilla", "kelvin"),
+    ("qué significa la clase A a G", "más eficiente"), ("ruido en dB", "decibelios"),
+    ("recojo por cambio de opinión", "recojo a domicilio cuesta"), ("libro de reclamaciones", "Libro de Reclamaciones"),
+    ("equipos pesados", "refrigeradoras, lavadoras"), ("reembolso en días hábiles", "reembolso al medio de pago original"),
+    ("subida por escalera", "por nivel"), ("plazo de entrega", "Entregamos en"), ("instalación", "se contrata por separado"),
+    ("plazo para responder un reclamo", "15 días hábiles"), ("devolver con la caja abierta", "caja abierta"),
+    ("me llegó el modelo equivocado", "modelo equivocado"), ("garantía del modelo", "ficha o el certificado"),
 ]
 
 
@@ -49,7 +64,9 @@ def evaluar_catalogo() -> None:
 
 def evaluar_faq(servicio: chat_service.ServicioChat) -> None:
     for nombre, casos, no_faq in (("A (se usó para ajustar)", CONJUNTO_A, NO_FAQ_A),
-                                  ("B (reserva, no se usó)", CONJUNTO_B, NO_FAQ_B)):
+                                  ("B (reserva, no se usó)", CONJUNTO_B, NO_FAQ_B),
+                                  ("C (FAQs del PDF de la tienda)", CONJUNTO_C, NO_FAQ_C),
+                                  ("D (limpio, escrito tras elegir el ajuste)", CONJUNTO_D, NO_FAQ_D)):
         directas = correctas = con_contexto = 0
         for texto, esperada in casos:
             d = servicio.clasificar(texto)                 # el mismo camino que el chat real
@@ -77,6 +94,12 @@ def evaluar_rag(motor: str) -> None:
     n = len(CASOS_RAG)
     print(f"RAG ({motor}, {len(buscador.chunks)} fragmentos): documento correcto primero {primeros}/{n}, "
           f"entre los 3 primeros {entre_3}/{n}")
+    con_respuesta = 0
+    for pregunta, clave in CASOS_RAG_TEXTO:
+        textos = " ".join(h["texto"] for h in buscador.buscar(pregunta, k=3)).lower()
+        con_respuesta += clave.lower() in textos
+    print(f"RAG ({motor}): la respuesta está en los 3 primeros fragmentos {con_respuesta}/{len(CASOS_RAG_TEXTO)} "
+          f"(consultas cortas incluidas)")
 
 
 def main() -> None:

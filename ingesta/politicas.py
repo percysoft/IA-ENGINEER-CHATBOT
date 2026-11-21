@@ -1,14 +1,13 @@
-"""Políticas de ElectroHogar: UNA sola fuente para los PDFs (RAG) y el banco de FAQs.
+"""Políticas de ElectroHogar: UNA sola fuente para las FAQs y las guías en PDF (RAG).
 
-Las cifras viven en `POLITICA`. Los documentos y las respuestas de las FAQs se escriben con
-esas cifras, así que no pueden contradecirse. Para cambiar un plazo o un precio se edita
-aquí y se regenera todo:
+La POLÍTICA DE LA TIENDA es el documento `pdfs/politicas_tienda_electrodomesticos_2.pdf` (Lima, en soles).
+Aquí no se reescribe: se indexa tal cual para el RAG, y de él salen las FAQs (respuestas fijas). Las cifras
+de envío viven en `data/tarifas_envio.json`; el resto de cifras de este archivo se copian de ese PDF y las
+pruebas comprueban que coinciden con su texto, así que FAQs y documento no pueden contradecirse.
 
-    python -m ingesta.politicas        # escribe pdfs/*.pdf y data/faq.json
+Lo que el PDF NO dice (medios de contacto, horarios, facturación) no se inventa: las FAQs lo reconocen.
 
-ElectroHogar es una tienda de DEMOSTRACIÓN de un proyecto académico: las políticas son
-propias del proyecto y se apoyan en el marco europeo de consumo (garantía legal de 2 años
-y desistimiento de 14 días; fuente: portal Your Europe, ver fuentes_publicas/).
+    python -m ingesta.politicas        # regenera pdfs/ (solo las guías) y data/faq.json
 """
 from __future__ import annotations
 
@@ -19,158 +18,40 @@ from typing import Any
 RAIZ = Path(__file__).resolve().parent.parent
 CARPETA_PDFS = RAIZ / "pdfs"
 RUTA_FAQ = RAIZ / "data" / "faq.json"
+RUTA_TARIFAS = RAIZ / "data" / "tarifas_envio.json"
+
+PDF_POLITICAS = "politicas_tienda_electrodomesticos_2.pdf"          # la política real, aportada por el equipo
+# Documentos que generé antes con políticas inventadas: se eliminan para que no contradigan al PDF.
+DOCUMENTOS_ANTIGUOS = ("Politica_Envios_y_Entregas.pdf", "Politica_Pagos_y_Facturacion.pdf",
+                       "Politica_Devoluciones_y_Desistimiento.pdf", "Politica_Garantia_y_Servicio_Tecnico.pdf")
+
+_TARIFAS = json.loads(RUTA_TARIFAS.read_text(encoding="utf-8"))
+_BASES = [t["base"] for t in _TARIFAS["tramos"]]
 
 POLITICA: dict[str, Any] = {
-    "envio_gratis_desde": 300,
-    "costo_envio": 15,
-    "entrega_pequenos": "2 a 5 días hábiles",
-    "entrega_grandes": "3 a 7 días hábiles",
-    "desistimiento_dias": 14,
-    "reembolso_dias": 14,
-    "garantia_legal_anios": 2,
-    "horario": "lunes a sábado, de 9:00 a 18:00",
-    "email": "contacto@electrohogar.example",
-    "moneda": "dólares estadounidenses (USD)",
+    # envío (data/tarifas_envio.json)
+    "base_min": min(_BASES), "base_max": max(_BASES),
+    "manejo_pesado": _TARIFAS["manejo_por_equipo_pesado"],
+    "por_nivel": _TARIFAS["por_nivel_de_escalera_por_equipo_pesado"],
+    "max_niveles": _TARIFAS["max_niveles_cotizables"],
+    "peso_pesado_kg": _TARIFAS["peso_minimo_pesado_kg"],
+    "n_distritos": sum(len(t["distritos"]) for t in _TARIFAS["tramos"]),
+    "plazo_entrega": _TARIFAS["plazo_entrega"],
+    # devoluciones, reembolsos y reclamos (PDF, páginas 4 a 6)
+    "cambio_opinion_dias": 7,
+    "recojo_cambio_opinion": 20,
+    "reembolso_dias_habiles": 5,
+    "reclamo_dias_habiles": 15,
 }
 P = POLITICA
+S = _TARIFAS["simbolo"]
 AVISO_DEMO = ("ElectroHogar es una tienda de demostración creada para un proyecto académico: "
               "no se realizan cobros ni envíos reales.")
 
 # ---------------------------------------------------------------------------
-# Documentos (se convierten en PDF para el RAG)
+# Guías generadas (no son política de la tienda: explican la etiqueta y orientan la compra)
 # ---------------------------------------------------------------------------
 DOCUMENTOS: list[dict[str, Any]] = [
-    {
-        "archivo": "Politica_Envios_y_Entregas.pdf",
-        "titulo": "Política de envíos y entregas",
-        "secciones": [
-            ("Cobertura y costo", [
-                "ElectroHogar entrega a domicilio dentro de su zona de cobertura. Al confirmar el "
-                "pedido se valida la dirección de entrega.",
-                f"El envío es gratuito en compras desde ${P['envio_gratis_desde']}. En compras "
-                f"menores, el costo del envío es de ${P['costo_envio']}.",
-            ]),
-            ("Plazos de entrega", [
-                f"Productos pequeños (teléfonos, tabletas y bombillas): {P['entrega_pequenos']}.",
-                f"Grandes electrodomésticos (lavadoras, lavasecadoras, lavavajillas, frigoríficos, "
-                f"aires acondicionados, calentadores de agua y televisores): {P['entrega_grandes']}.",
-                "Los plazos empiezan a contar cuando el pedido está pagado o confirmado contra entrega.",
-            ]),
-            ("Qué incluye la entrega", [
-                "La entrega es hasta la puerta del domicilio. El transportista no instala ni conecta el "
-                "aparato. Revisa el embalaje al recibirlo y anota cualquier daño visible en el "
-                "albarán.",
-                "Si un pedido se pierde durante el transporte, ElectroHogar responde: lo sustituye o "
-                "reembolsa el importe, porque el vendedor es responsable del producto hasta que llega "
-                "a tu puerta.",
-            ]),
-            ("Seguimiento", [
-                "Puedes consultar el estado de tu pedido en el chat indicando su número "
-                "(formato PED-XXXXXXXX).",
-            ]),
-        ],
-    },
-    {
-        "archivo": "Politica_Pagos_y_Facturacion.pdf",
-        "titulo": "Política de pagos y facturación",
-        "secciones": [
-            ("Medios de pago", [
-                "Aceptamos tarjeta de crédito o débito, efectivo contra entrega y transferencia "
-                "bancaria.",
-                f"Todos los precios están expresados en {P['moneda']}. No ofrecemos financiamiento "
-                "en cuotas.",
-            ]),
-            ("Seguridad de los datos de pago", [
-                "Los datos de tarjeta nunca se guardan. Si escribes un número de tarjeta o un código "
-                "de seguridad en el chat, el sistema lo enmascara antes de procesar el mensaje. "
-                "No compartas claves ni contraseñas con el asistente.",
-            ]),
-            ("Un pedido no se cobra dos veces", [
-                "Cada pedido reservado se cobra una sola vez. Un pedido cancelado no se puede cobrar.",
-            ]),
-            ("Comprobante", [
-                "Con cada compra se emite un comprobante digital enviado por correo electrónico. "
-                f"Para una factura con datos fiscales, escribe a {P['email']}.",
-            ]),
-            ("Aviso", [AVISO_DEMO]),
-        ],
-    },
-    {
-        "archivo": "Politica_Devoluciones_y_Desistimiento.pdf",
-        "titulo": "Política de devoluciones y desistimiento",
-        "secciones": [
-            ("Derecho de desistimiento", [
-                f"Puedes desistir de tu compra online en un plazo de {P['desistimiento_dias']} días "
-                "naturales desde que recibes el producto, sin necesidad de dar explicaciones.",
-                f"Para ejercerlo, avísanos por escrito a {P['email']} dentro de ese plazo indicando "
-                "el número de pedido.",
-            ]),
-            ("Condiciones de la devolución", [
-                "El producto debe devolverse completo, con sus accesorios, manuales y en su "
-                "embalaje original.",
-                "Puedes probarlo para comprobar cómo funciona, pero si lo usaste más de lo necesario "
-                "para eso, ElectroHogar puede descontar la pérdida de valor del producto.",
-                "El costo del envío de la devolución lo asume el cliente, salvo que el producto sea "
-                "defectuoso o no sea el que pediste.",
-            ]),
-            ("Reembolso", [
-                f"El reembolso se hace en un máximo de {P['reembolso_dias']} días desde que "
-                "recibimos el producto devuelto, por el mismo medio de pago que usaste.",
-            ]),
-            ("Producto defectuoso o distinto al pedido", [
-                "Si el producto llega con un defecto o no coincide con lo que pediste, no es un "
-                "desistimiento: se trata como un caso de garantía. Consulta la política de garantía.",
-            ]),
-        ],
-    },
-    {
-        "archivo": "Politica_Garantia_y_Servicio_Tecnico.pdf",
-        "titulo": "Política de garantía y servicio técnico",
-        "secciones": [
-            ("Garantía legal", [
-                f"Todos los productos tienen una garantía legal de {P['garantia_legal_anios']} años. "
-                "El plazo empieza a contar desde el día en que recibes el producto, tanto si lo "
-                "compraste en tienda como si te lo entregaron a domicilio. Conserva siempre el "
-                "comprobante de compra y el albarán de entrega.",
-                "La garantía legal es un contrato con el vendedor (ElectroHogar), no con el "
-                "fabricante. Si el producto presenta una falta de conformidad, nos corresponde "
-                "repararlo o sustituirlo sin costo para ti.",
-                "Si la reparación o la sustitución no son posibles, puedes pedir una rebaja del "
-                "precio o la devolución del dinero. Si un producto sustituido o reparado vuelve a "
-                "fallar, también tienes derecho a una nueva solución.",
-            ]),
-            ("Software y actualizaciones", [
-                "Si el producto incluye software (televisores, teléfonos, tabletas), el software está "
-                "incluido en la garantía. Las actualizaciones necesarias para que siga siendo "
-                "utilizable y seguro también deben estar disponibles. Si el problema viene de un "
-                "software que instalaste tú después de la compra, la responsabilidad es de quien "
-                "te vendió ese software.",
-            ]),
-            ("Garantía comercial del fabricante", [
-                "Algunos fabricantes ofrecen una garantía adicional. Esa garantía comercial se suma a "
-                "la legal y no la sustituye. Las fichas técnicas oficiales (EPREL) indican, cuando "
-                "el fabricante la declara, la duración mínima de su garantía.",
-            ]),
-            ("Cómo gestionar un caso de garantía", [
-                f"Escribe a {P['email']} con tu número de pedido, una descripción del fallo y, si "
-                "puedes, fotos o un video. Atendemos de "
-                f"{P['horario']}. Te indicaremos si corresponde reparación, sustitución o reembolso.",
-            ]),
-            ("Instalación y servicio técnico", [
-                "La instalación de aires acondicionados y calentadores de agua debe hacerla un "
-                "técnico habilitado. ElectroHogar puede coordinarla y te informa el costo antes de "
-                "que confirmes. La conexión de lavadoras y lavavajillas a las tomas de agua y "
-                "desagüe también debe ser correcta para que la garantía cubra el aparato.",
-                "Un defecto causado por una instalación incorrecta o un mal uso no es un defecto "
-                "de conformidad del producto.",
-            ]),
-            ("Repuestos y reparabilidad", [
-                "Las fichas EPREL de televisores, teléfonos y tabletas informan cuántos años están "
-                "garantizadas las actualizaciones de software y la disponibilidad de repuestos. "
-                "Consúltalas en la ficha de cada producto antes de comprar.",
-            ]),
-        ],
-    },
     {
         "archivo": "Guia_Etiqueta_Energetica.pdf",
         "titulo": "Guía para leer la etiqueta energética y la ficha técnica",
@@ -278,13 +159,14 @@ DOCUMENTOS: list[dict[str, Any]] = [
             ("Cómo puede ayudarte ElectroBot", [
                 "Puedes pedirle que busque por categoría, marca, precio máximo o clase energética, "
                 "que muestre la ficha técnica de un modelo, que compare dos a cuatro modelos de la "
-                "misma categoría o que recomiende el que menos consume, el más silencioso o el más "
-                "barato. Para decidir entre aparatos de distinto tamaño, compara siempre la clase "
+                "misma categoría, que recomiende el que menos consume, el más silencioso o el más "
+                "barato, o que cotice el envío a tu distrito de Lima. Para decidir entre aparatos de distinto tamaño, compara siempre la clase "
                 "energética además del consumo.",
             ]),
         ],
     },
 ]
+
 
 # ---------------------------------------------------------------------------
 # FAQs (respuestas fijas, sin LLM)
@@ -294,98 +176,99 @@ def _faqs() -> list[dict[str, Any]]:
         {"id": "FAQ-001", "categoria": "pagos", "critico": True,
          "pregunta": "¿Cuáles son los métodos de pago disponibles?",
          "variaciones": [
-             "¿cómo puedo pagar?", "¿qué formas de pago aceptan?", "métodos de pago",
-             "¿aceptan tarjeta?", "¿puedo pagar en efectivo?", "¿se puede pagar con transferencia?",
-             "formas de pago disponibles", "¿se paga contra entrega?", "¿puedo pagar con tarjeta de débito?",
-             "¿tienen financiamiento o cuotas?", "¿se puede pagar a plazos?"],
-         "respuesta": "Aceptamos tarjeta de crédito o débito, efectivo contra entrega y transferencia "
-                      f"bancaria. Los precios están en {P['moneda']}. No ofrecemos financiamiento en "
-                      "cuotas. Los datos de tu tarjeta nunca se guardan: si los escribes en el chat, "
-                      "se enmascaran."},
+             "¿cómo puedo pagar?", "¿qué formas de pago aceptan?", "métodos de pago", "¿aceptan tarjeta?",
+             "¿puedo pagar en efectivo?", "¿se puede pagar con transferencia?", "formas de pago disponibles",
+             "¿se paga contra entrega?", "¿puedo pagar con tarjeta de débito?", "¿tienen financiamiento o cuotas?",
+             "¿se puede pagar a plazos?", "formas de pagar", "¿qué medios de pago manejan?", "¿cobran contra entrega?",
+             "¿puedo pagar cuando me lo traigan?", "¿aceptan visa?"],
+         "respuesta": "Puedes pagar con tarjeta de crédito o débito, efectivo o transferencia. Los precios del "
+                      "catálogo están en dólares (USD). Los datos de tu tarjeta nunca se guardan: si los escribes "
+                      "en el chat, se enmascaran. Sobre pagos en cuotas no tengo información en las políticas."},
         {"id": "FAQ-002", "categoria": "envios", "critico": True,
-         "pregunta": "¿Hacen envíos a domicilio y cuánto cuesta?",
+         "pregunta": "¿Cuánto cuesta el envío?",
          "variaciones": [
-             "¿entregan a domicilio?", "¿tienen delivery?", "envío a casa", "¿cómo es la entrega?",
-             "¿cuánto cuesta el envío?", "¿en cuánto tiempo llega mi pedido?", "¿el envío es gratis?",
-             "política de envíos", "¿cuánto demora la entrega?", "¿cuántos días tarda en llegar?",
-             "¿hay costo de envío?", "plazo de entrega"],
-         "respuesta": f"Sí, entregamos a domicilio. El envío es gratis en compras desde "
-                      f"${P['envio_gratis_desde']}; por debajo cuesta ${P['costo_envio']}. El plazo es de "
-                      f"{P['entrega_pequenos']} para productos pequeños (teléfonos, tabletas, bombillas) y "
-                      f"de {P['entrega_grandes']} para grandes electrodomésticos. La entrega llega hasta "
-                      "la puerta: no incluye la instalación."},
+             "¿hacen envíos a domicilio?", "¿entregan a domicilio?", "¿tienen delivery?", "envío a casa",
+             "política de envíos", "¿hay costo de envío?", "¿el envío es gratis?", "¿cuánto cuesta el flete?",
+             "¿cuánto cobran por enviar a mi casa?", "¿cuánto cobran por llevarlo a mi casa?", "¿el flete es gratuito?",
+             "tarifas de envío por distrito", "¿cuánto cuesta enviar a mi distrito?", "¿hacen envíos?"],
+         "respuesta": f"El envío se cobra por distrito: la base va de {S} {P['base_min']} a {S} {P['base_max']} y se "
+                      f"paga una vez por pedido y dirección. Cada equipo pesado suma {S} {P['manejo_pesado']} de manejo y "
+                      f"{S} {P['por_nivel']} por cada nivel que se suba por escalera (hasta {P['max_niveles']} niveles); "
+                      "los productos ligeros pagan solo la base. Dime el modelo y tu distrito y te cotizo."},
         {"id": "FAQ-003", "categoria": "garantia", "critico": True,
-         "pregunta": "¿Cuánto dura la garantía de los productos?",
+         "pregunta": "¿Cuánto dura la garantía de un producto?",
          "variaciones": [
-             "¿qué garantía tienen?", "¿los productos tienen garantía?", "años de garantía",
-             "¿cuánto dura la garantía?", "¿qué cubre la garantía?", "si se daña, ¿tiene garantía?",
-             "garantía legal", "¿quién responde si falla un producto?", "política de garantía",
-             "¿cuál es la garantía de un electrodoméstico?"],
-         "respuesta": f"Todos los productos tienen una garantía legal de {P['garantia_legal_anios']} años "
-                      "desde el día en que los recibes. Si fallan por un defecto, los reparamos o "
-                      "sustituimos sin costo; si no es posible, te damos una rebaja o el reembolso. "
-                      "El software incluido también está cubierto. La garantía comercial del fabricante, "
-                      "si existe, se suma a la legal y no la sustituye. Guarda tu comprobante de compra."},
+             "¿qué garantía tienen?", "¿los productos tienen garantía?", "años de garantía", "¿cuánto dura la garantía?",
+             "¿qué cubre la garantía?", "si se daña, ¿tiene garantía?", "¿quién responde si falla un producto?",
+             "política de garantía", "¿cuál es la garantía de un electrodoméstico?", "¿tiene garantía lo que compro?",
+             "¿qué tiempo de garantía ofrecen?", "¿incluyen garantía los electrodomésticos?"],
+         "respuesta": "La duración y las condiciones de la garantía se consultan en la ficha o el certificado del modelo "
+                      "exacto: dime el modelo y te muestro lo que declara su ficha. Si el dato no figura, Atención al "
+                      "Cliente lo verifica con el proveedor. Puedes reportar una falla aunque la ficha no indique un plazo."},
         {"id": "FAQ-004", "categoria": "devoluciones", "critico": True,
-         "pregunta": "¿Puedo devolver un producto o desistir de mi compra?",
+         "pregunta": "¿Puedo devolver un producto si cambié de opinión?",
          "variaciones": [
              "¿aceptan devoluciones?", "quiero devolver un producto", "política de devoluciones",
              "¿cuántos días tengo para devolver?", "me arrepentí de la compra",
-             "¿puedo cancelar mi compra después de recibirla?", "derecho de desistimiento",
-             "¿cómo devuelvo mi pedido?", "no me gustó el producto, ¿puedo devolverlo?",
-             "¿hay devolución si ya lo abrí?"],
-         "respuesta": f"Tienes {P['desistimiento_dias']} días naturales desde que recibes el producto "
-                      f"para desistir de la compra, sin dar explicaciones. Avísanos antes a "
-                      f"{P['email']} con tu número de pedido. Debe devolverse completo y en su "
-                      "embalaje original. El envío de la devolución corre por tu cuenta, salvo que el "
-                      "producto sea defectuoso o no sea el que pediste."},
+             "¿puedo cancelar mi compra después de recibirla?", "¿cómo devuelvo mi pedido?",
+             "no me gustó el producto, ¿puedo devolverlo?", "¿hay devolución si ya lo abrí?",
+             "¿puedo devolver lo que compré?", "¿cómo hago una devolución?", "quiero devolverlo, ¿es posible?",
+             "¿cuál es el plazo para devolver?", "me arrepentí, ¿puedo cancelar la compra?", "¿puedo devolver si elegí mal?",
+             "¿y si el equipo no entra en mi cocina?"],
+         "respuesta": f"Sí: tienes {P['cambio_opinion_dias']} días calendario desde la entrega (el día siguiente a la "
+                      "entrega cuenta como día 1). Aceptamos la caja abierta para revisar el equipo, siempre que esté sin "
+                      "uso, sin instalar y con embalaje original, manuales y accesorios completos. Contacta a Atención "
+                      "al Cliente con tu número de pedido o comprobante."},
         {"id": "FAQ-005", "categoria": "reembolsos", "critico": True,
          "pregunta": "¿Cuánto tarda el reembolso?",
          "variaciones": [
              "¿cuándo me devuelven el dinero?", "plazo del reembolso", "¿en cuántos días reembolsan?",
              "quiero que me devuelvan mi dinero", "¿cómo me devuelven el pago?",
-             "¿cuánto demora la devolución del dinero?", "reembolso de mi compra",
-             "¿me reembolsan en la misma tarjeta?"],
-         "respuesta": f"Reembolsamos en un máximo de {P['reembolso_dias']} días desde que recibimos el "
-                      "producto devuelto, por el mismo medio de pago que usaste. Si lo usaste más de lo "
-                      "necesario para probarlo, podemos descontar la pérdida de valor."},
+             "¿cuánto demora la devolución del dinero?", "reembolso de mi compra", "¿me reembolsan en la misma tarjeta?",
+             "¿cuándo me devuelven la plata?", "¿en cuánto tiempo me reembolsan el dinero?", "¿cuánto tarda en volver mi dinero?"],
+         "respuesta": f"Una vez aprobada la devolución o aceptada la cancelación, emitimos el reembolso al medio de pago "
+                      f"original en un máximo de {P['reembolso_dias_habiles']} días hábiles. La fecha en que se refleja el "
+                      "abono depende de la entidad de pago."},
         {"id": "FAQ-006", "categoria": "tienda", "critico": False,
-         "pregunta": "¿Cuál es el horario de atención y cómo los contacto?",
+         "pregunta": "¿Cómo contacto a Atención al Cliente y cuál es su horario?",
          "variaciones": [
-             "¿a qué hora atienden?", "horario de atención", "¿cómo me comunico con ustedes?",
-             "correo de contacto", "¿tienen atención al cliente?", "¿cuál es su email?",
-             "¿qué días atienden?", "quiero hablar con un asesor", "datos de contacto"],
-         "respuesta": f"Atendemos de {P['horario']}. Escríbenos a {P['email']}. Por este chat puedo "
-                      "ayudarte con productos, pedidos y dudas frecuentes en cualquier momento."},
+             "¿a qué hora atienden?", "horario de atención", "¿cómo me comunico con ustedes?", "correo de contacto",
+             "¿tienen atención al cliente?", "¿cuál es su email?", "¿qué días atienden?", "quiero hablar con un asesor",
+             "datos de contacto", "¿a qué correo les escribo?", "¿a qué hora cierran?", "¿atienden los fines de semana?",
+             "¿cuál es su número de contacto?"],
+         "respuesta": "Para devoluciones, recojos, fallas o cambios, contacta a Atención al Cliente con tu número de "
+                      "pedido o comprobante. Los canales y horarios de atención los publica la tienda: yo no tengo "
+                      "ese dato en las políticas y prefiero no inventarlo."},
         {"id": "FAQ-007", "categoria": "instalacion", "critico": True,
          "pregunta": "¿Incluyen la instalación del aparato?",
          "variaciones": [
-             "¿instalan los aires acondicionados?", "¿la entrega incluye instalación?",
-             "¿quién instala mi lavadora?", "¿hacen instalación a domicilio?",
-             "¿ofrecen servicio de instalación?", "¿instalan el calentador de agua?",
-             "necesito que me instalen el aparato", "¿cuánto cuesta la instalación?"],
-         "respuesta": "La entrega llega hasta la puerta y no incluye instalación. La instalación de aires "
-                      "acondicionados y calentadores de agua debe hacerla un técnico habilitado: "
-                      "podemos coordinarla y te informamos el costo antes de que confirmes. Las "
-                      "lavadoras y lavavajillas requieren conexión correcta a agua y desagüe."},
+             "¿instalan los aires acondicionados?", "¿la entrega incluye instalación?", "¿quién instala mi lavadora?",
+             "¿hacen instalación a domicilio?", "¿ofrecen servicio de instalación?", "¿instalan el calentador de agua?",
+             "necesito que me instalen el aparato", "¿cuánto cuesta la instalación?", "¿instalan el aire?",
+             "¿viene instalado?", "¿hacen la instalación en mi casa?", "¿quién conecta la lavadora?"],
+         "respuesta": "La entrega no incluye instalación: se contrata por separado. Indica el modelo y el distrito para "
+                      "que la tienda confirme la disponibilidad de un técnico y el precio; el servicio se agenda después "
+                      "de que aceptes la cotización."},
         {"id": "FAQ-008", "categoria": "servicio_tecnico", "critico": True,
-         "pregunta": "Mi producto falla, ¿qué hago? ¿Tienen servicio técnico?",
+         "pregunta": "Mi producto llegó dañado, equivocado o falla, ¿qué hago?",
          "variaciones": [
-             "mi lavadora no funciona", "mi producto llegó dañado", "¿dónde lo reparan?",
-             "¿tienen servicio técnico?", "necesito reparar mi electrodoméstico", "el aparato dejó de funcionar",
-             "¿cómo hago un reclamo de garantía?", "llegó roto", "¿hay repuestos?",
-             "tengo un problema con mi compra"],
-         "respuesta": f"Escríbenos a {P['email']} con tu número de pedido, una descripción del fallo y, si "
-                      "puedes, fotos o un video. Dentro de la garantía legal reparamos o sustituimos "
-                      "sin costo. Si llegó dañado, anótalo al recibirlo. La disponibilidad de repuestos "
-                      "y de actualizaciones de software está en la ficha técnica de cada modelo."},
+             "mi lavadora no funciona", "mi producto llegó dañado", "¿dónde lo reparan?", "¿tienen servicio técnico?",
+             "necesito reparar mi electrodoméstico", "el aparato dejó de funcionar", "¿cómo reporto una falla?",
+             "llegó roto", "¿hay repuestos?", "tengo un problema con mi compra", "mi frigorífico dejó de enfriar",
+             "el aparato hace un ruido extraño", "se rompió a los pocos días", "¿a quién aviso si algo falla?",
+             "me llegó el modelo equivocado", "llegó incompleto"],
+         "respuesta": "Contacta a Atención al Cliente con tu número de pedido o comprobante y cuenta lo ocurrido (una foto "
+                      "ayuda). Si llegó dañado, incompleto o equivocado, la tienda coordina el recojo sin costo y completa "
+                      "el pedido, reemplaza el equipo o reembolsa lo que corresponda. Si deja de funcionar con el uso, repórtalo "
+                      f"aunque hayan pasado los {P['cambio_opinion_dias']} días o ya no tengas la caja: se evalúa sin costo."},
         {"id": "FAQ-009", "categoria": "etiqueta_energetica", "critico": False,
          "pregunta": "¿Qué significa la clase de eficiencia energética?",
          "variaciones": [
              "¿qué significa la clase A en un electrodoméstico?", "cómo leer la etiqueta energética",
              "¿qué es la etiqueta energética?", "explícame las clases energéticas",
              "¿qué diferencia hay entre clase A y clase D?", "¿qué es la eficiencia energética?",
-             "¿la clase A es la mejor?", "¿cómo se lee la ficha técnica?"],
+             "¿la clase A es la mejor?", "¿cómo se lee la ficha técnica?", "¿qué quiere decir clase energética A?",
+             "etiqueta de eficiencia energética", "¿qué diferencia hay entre clase A y clase B?"],
          "respuesta": "La clase energética va de A (la más eficiente) a G (la menos eficiente) en "
                       "lavadoras, lavavajillas, frigoríficos, televisores y bombillas. Los aires "
                       "acondicionados usan una escala de A+++ a D. Ojo: la clase tiene en cuenta el "
@@ -395,60 +278,105 @@ def _faqs() -> list[dict[str, Any]]:
          "pregunta": "¿Cómo veo el estado de mi pedido o lo cancelo?",
          "variaciones": [
              "¿cómo sigo mi pedido?", "¿dónde está mi pedido?", "quiero saber el estado de mi pedido",
-             "¿cómo cancelo mi pedido?", "seguimiento de pedido", "¿puedo cancelar una compra?",
-             "consultar mi pedido", "¿cómo hago seguimiento de mi compra?"],
-         "respuesta": "Dime el número de tu pedido (formato PED-XXXXXXXX) y te muestro su estado. "
-                      "También puedo cancelarlo mientras siga reservado; si ya fue pagado, escríbenos "
-                      f"a {P['email']}."},
-        {"id": "FAQ-011", "categoria": "facturacion", "critico": True,
-         "pregunta": "¿Emiten factura o comprobante de compra?",
+             "¿cómo cancelo mi pedido?", "seguimiento de pedido", "¿puedo cancelar una compra?", "consultar mi pedido",
+             "¿cómo hago seguimiento de mi compra?", "¿cómo veo mi pedido?", "quiero cancelar mi pedido",
+             "¿cómo está mi compra?", "¿puedo cancelar antes de la entrega?", "¿y si ya salió a reparto?"],
+         "respuesta": "Dime el número de tu pedido (formato PED-XXXXXXXX) y te muestro su estado. Si aún no despachamos "
+                      "el pedido, puedes cancelarlo sin costo y reembolsamos todo lo pagado; si ya salió a reparto, "
+                      "contacta a Atención al Cliente para coordinar el retorno bajo la política de cambio de opinión."},
+        {"id": "FAQ-011", "categoria": "reclamos", "critico": True,
+         "pregunta": "¿Cómo presento una queja o un reclamo?",
          "variaciones": [
-             "¿me dan factura?", "necesito factura", "¿emiten comprobante?", "comprobante de pago",
-             "¿cómo pido mi factura?", "factura con mis datos fiscales", "boleta de compra",
-             "¿envían la factura por correo?"],
-         "respuesta": "Con cada compra emitimos un comprobante digital que enviamos por correo. Si "
-                      f"necesitas factura con datos fiscales, escribe a {P['email']} con tu número de "
-                      "pedido."},
+             "¿cómo presento una queja?", "¿cómo presento un reclamo?", "libro de reclamaciones",
+             "¿dónde está el libro de reclamaciones?", "quiero poner una queja", "tengo un reclamo",
+             "¿cuál es la diferencia entre queja y reclamo?", "¿en cuánto tiempo responden un reclamo?",
+             "¿puedo acudir al Indecopi?", "me trataron mal, ¿puedo quejarme?", "¿me ayudas a redactar mi reclamo?"],
+         "respuesta": "Abre el Libro de Reclamaciones de la tienda, elige queja (disconformidad con la atención) o reclamo "
+                      "(sobre el producto o el servicio), cuenta qué pasó y qué solicitas; es gratuito y debes guardar la "
+                      f"constancia. La tienda responde por escrito en un máximo de {P['reclamo_dias_habiles']} días hábiles "
+                      "improrrogables; si no te satisface o vence el plazo, puedes acudir al Indecopi. Si me cuentas lo "
+                      "sucedido, te ayudo a redactar el texto, pero el registro se completa al enviar el formulario."},
         {"id": "FAQ-012", "categoria": "tienda", "critico": False,
          "pregunta": "¿Los datos y precios de los productos son reales?",
          "variaciones": [
-             "¿de dónde sacan las especificaciones?", "¿las fichas técnicas son oficiales?",
-             "¿esta tienda es real?", "¿puedo comprar de verdad aquí?", "¿los precios son reales?",
-             "¿de dónde es la información de los productos?", "¿qué es EPREL?",
-             "¿se cobra de verdad?"],
-         "respuesta": "Las especificaciones salen de las fichas oficiales de etiquetado energético de la "
-                      "UE (base de datos EPREL). " + AVISO_DEMO + " Los precios y el stock son de "
-                      "demostración."},
+             "¿de dónde sacan las especificaciones?", "¿las fichas técnicas son oficiales?", "¿esta tienda es real?",
+             "¿puedo comprar de verdad aquí?", "¿los precios son reales?", "¿de dónde es la información de los productos?",
+             "¿qué es EPREL?", "¿se cobra de verdad?", "¿las fichas técnicas son de verdad?", "¿esto es una tienda real?",
+             "¿puedo hacer una compra real aquí?", "¿las tarifas de envío son reales?"],
+         "respuesta": "Las especificaciones salen de las fichas oficiales de etiquetado energético de la UE (base de datos "
+                      "EPREL). " + AVISO_DEMO + " Los precios y el stock son de demostración, y las tarifas de envío y "
+                      "recojo (en soles) son montos propuestos para esta tienda ficticia."},
+        {"id": "FAQ-013", "categoria": "entrega", "critico": True,
+         "pregunta": "¿Cuándo llegará mi pedido?",
+         "variaciones": [
+             "¿en cuánto tiempo llega mi pedido?", "¿cuánto demora la entrega?", "¿cuántos días tarda en llegar?",
+             "plazo de entrega", "tiempo de entrega de mi compra", "¿cuántos días tarda mi compra en llegar a casa?",
+             "¿en cuántos días me llega lo que compre?", "¿cuándo me entregan?", "¿cuántos días hábiles demora el envío?",
+             "¿cuándo recibo mi pedido?"],
+         "respuesta": f"Entregamos en {P['plazo_entrega']}. El primer día del plazo es el primer día hábil posterior a la "
+                      "confirmación del pago; contamos de lunes a viernes, excepto feriados, y la tienda confirma la fecha "
+                      "por el correo registrado en el pedido."},
+        {"id": "FAQ-014", "categoria": "envios", "critico": True,
+         "pregunta": "¿Qué es un equipo pesado y cuánto cuesta su manejo?",
+         "variaciones": [
+             "¿qué es un equipo pesado?", "¿qué equipos se consideran pesados?", "¿por qué cobran manejo?",
+             "¿cuánto cuesta el manejo de un equipo pesado?", "recargo por equipo pesado",
+             "¿cuánto cobran por subir un equipo por escalera?", "¿cuánto cuesta la subida por escaleras?",
+             "¿mi lavadora es un equipo pesado?", "¿desde cuántos kilos es pesado?"],
+         "respuesta": "Siempre son pesadas las refrigeradoras, lavadoras, lavasecas, secadoras de ropa, congeladoras y "
+                      f"cocinas de pie; las demás categorías, desde {P['peso_pesado_kg']} kg de peso con caja y accesorios. "
+                      f"Cada unidad pesada suma {S} {P['manejo_pesado']} de manejo y {S} {P['por_nivel']} por cada nivel de "
+                      f"escalera (hasta {P['max_niveles']}). Si el peso de un modelo aún no está verificado, Atención al "
+                      "Cliente confirma el costo."},
+        {"id": "FAQ-015", "categoria": "devoluciones", "critico": True,
+         "pregunta": "¿Cuánto cuesta devolver una compra por cambio de opinión?",
+         "variaciones": [
+             "¿cuánto cuesta devolver una compra?", "¿quién paga la devolución?", "¿cuánto cobran por el recojo?",
+             "¿cuánto cuesta el recojo a domicilio?", "¿me cobran por devolver?", "¿quién paga el envío de la devolución?",
+             "costo de devolución por cambio de opinión", "¿cuánto me cuesta devolver un equipo?"],
+         "respuesta": f"Por cambio de opinión, el recojo a domicilio cuesta {S} {P['recojo_cambio_opinion']} por visita. Se "
+                      "reembolsa el precio pagado por los productos devueltos; el envío original ya realizado queda a cargo "
+                      "del cliente. Si la tienda entregó el modelo equivocado o llegó dañado, el recojo no tiene costo."},
+        {"id": "FAQ-016", "categoria": "devoluciones", "critico": True,
+         "pregunta": "¿Puedo cambiar mi compra por otro modelo?",
+         "variaciones": [
+             "¿puedo cambiar por otro modelo?", "prefiero otro modelo", "¿puedo cambiar mi lavadora por otra?",
+             "quiero cambiar mi equipo por uno distinto", "¿cómo cambio el producto por otro?",
+             "me equivoqué de modelo, ¿qué hago?", "¿hacen cambios de producto?", "¿puedo cambiar mi compra por otro modelo?"],
+         "respuesta": "Si recibiste lo que pediste y prefieres otro modelo, tramita primero la devolución por cambio de "
+                      "opinión y compra el nuevo modelo al precio vigente, según disponibilidad; en esa compra se aplica la "
+                      "tarifa de envío al domicilio elegido. Si la tienda entregó el modelo equivocado, se coordina el "
+                      "cambio correcto sin costo de recojo ni de nueva entrega."},
+        {"id": "FAQ-017", "categoria": "envios", "critico": True,
+         "pregunta": "¿A qué distritos reparten? ¿Llegan a Callao o provincias?",
+         "variaciones": [
+             "¿reparten a Callao?", "¿envían a provincias?", "¿hacen envíos a todo el país?", "¿llegan a Arequipa?",
+             "¿qué distritos cubren?", "¿cuál es la cobertura de reparto?", "¿reparten en todo Lima?",
+             "¿hacen envíos fuera de Lima?", "¿entregan en el Callao?"],
+         "respuesta": f"Repartimos en los {P['n_distritos']} distritos de la provincia de Lima, despachando desde San Isidro. "
+                      "Callao y otras provincias quedan fuera de cobertura."},
     ]
 
 
 TEMAS_CRITICOS = [
     "paga", "pago", "tarjeta", "efectivo", "financi", "cuota", "credito", "interes",
-    "envio", "entrega", "domicilio", "pedido", "garantia", "devolv", "reembolso",
-    "servicio tecnico", "soporte", "repar", "instal", "factura", "comprobante", "reclam",
-    "desist", "fraude", "abogado", "demanda",
+    "envio", "entrega", "despacho", "domicilio", "pedido", "garantia", "devolv", "reembolso",
+    "servicio tecnico", "soporte", "repar", "instal", "reclam", "queja", "indecopi", "recojo",
+    "cambio de opinion", "fraude", "abogado", "demanda",
 ]
 
 
-VARIACIONES_EXTRA: dict[str, list[str]] = {'FAQ-001': ['formas de pagar', '¿qué medios de pago manejan?', '¿cobran contra entrega?', '¿puedo pagar cuando me lo traigan?', '¿aceptan visa?'], 'FAQ-002': ['¿cuánto cobran por llevarlo a mi casa?', '¿hacen envíos a todo el país?', '¿cuántos días tarda mi compra en llegar a casa?', 'tiempo de entrega de mi compra', '¿el flete es gratuito?'], 'FAQ-003': ['¿tiene garantía lo que compro?', '¿qué tiempo de garantía ofrecen?', '¿incluyen garantía los electrodomésticos?'], 'FAQ-004': ['¿puedo devolver lo que compré?', '¿cómo hago una devolución?', 'quiero devolverlo, ¿es posible?', '¿cuál es el plazo para devolver?', 'me arrepentí, ¿puedo cancelar la compra?'], 'FAQ-005': ['¿cuándo me devuelven la plata?', '¿en cuánto tiempo me reembolsan el dinero?', '¿cuánto tarda en volver mi dinero?'], 'FAQ-006': ['¿a qué correo les escribo?', '¿a qué hora cierran?', '¿atienden los fines de semana?', '¿cuál es su número de contacto?'], 'FAQ-007': ['¿instalan el aire?', '¿viene instalado?', '¿hacen la instalación en mi casa?', '¿quién conecta la lavadora?'], 'FAQ-008': ['mi frigorífico dejó de enfriar', 'el aparato hace un ruido extraño', 'se rompió a los pocos días', '¿a dónde reclamo si algo falla?'], 'FAQ-009': ['¿qué quiere decir clase energética A?', 'etiqueta de eficiencia energética', '¿qué diferencia hay entre clase A y clase B?'], 'FAQ-010': ['¿cómo veo mi pedido?', 'quiero cancelar mi pedido', '¿cómo está mi compra?'], 'FAQ-011': ['¿dan factura?', 'necesito un comprobante', '¿emiten facturas a nombre de empresa?'], 'FAQ-012': ['¿las fichas técnicas son de verdad?', '¿esto es una tienda real?', '¿puedo hacer una compra real aquí?']}
-
-
 def construir_faq() -> dict[str, Any]:
-    faqs = _faqs()
-    for faq in faqs:
-        for frase in VARIACIONES_EXTRA.get(faq["id"], []):
-            if frase not in faq["variaciones"]:
-                faq["variaciones"].append(frase)
     return {
         "tienda": "ElectroHogar",
         "config": {"umbral_faq": 0.55, "umbral_contexto": 0.25, "margen": 0.03, "top_k": 3},
         "temas_criticos": TEMAS_CRITICOS,
-        "faqs": faqs,
+        "faqs": _faqs(),
     }
 
 
 # ---------------------------------------------------------------------------
-# PDF
+# PDF de las guías
 # ---------------------------------------------------------------------------
 def _escapar(texto: str) -> str:
     return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
@@ -472,20 +400,21 @@ def generar_pdf(doc: dict[str, Any], carpeta: Path = CARPETA_PDFS) -> Path:
         historia.append(Paragraph(_escapar(titulo), estilos["Heading2"]))
         historia.extend(Paragraph(_escapar(p), cuerpo) for p in parrafos)
     historia.append(Spacer(1, 10))
-    historia.append(Paragraph(_escapar(AVISO_DEMO + " Contacto de ejemplo: " + P["email"]), nota))
+    historia.append(Paragraph(_escapar(AVISO_DEMO), nota))
     pdf.build(historia)
     return ruta
 
 
 def generar_todo() -> dict[str, Any]:
-    """Borra los PDFs anteriores de pdfs/ y regenera documentos y banco de FAQs."""
-    CARPETA_PDFS.mkdir(parents=True, exist_ok=True)
-    for viejo in CARPETA_PDFS.glob("*.pdf"):
-        viejo.unlink()
+    """Regenera las guías y el banco de FAQs. NO toca el PDF de políticas de la tienda."""
+    if not (CARPETA_PDFS / PDF_POLITICAS).is_file():
+        raise FileNotFoundError(f"Falta {PDF_POLITICAS} en pdfs/: es la política de la tienda y la fuente de las FAQs.")
+    for nombre in (*DOCUMENTOS_ANTIGUOS, *(d["archivo"] for d in DOCUMENTOS)):
+        (CARPETA_PDFS / nombre).unlink(missing_ok=True)
     pdfs = [generar_pdf(d).name for d in DOCUMENTOS]
     faq = construir_faq()
     RUTA_FAQ.write_text(json.dumps(faq, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return {"pdfs": pdfs, "faqs": len(faq["faqs"])}
+    return {"guias": pdfs, "politicas_de_la_tienda": PDF_POLITICAS, "faqs": len(faq["faqs"])}
 
 
 if __name__ == "__main__":

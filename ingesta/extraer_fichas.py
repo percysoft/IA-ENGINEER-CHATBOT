@@ -229,6 +229,22 @@ EXTRACTORES = {
 }
 
 
+# --------------------------------------------------------------- garantía ----
+def _garantia_meses(texto: str) -> int | None:
+    """Garantía que declara el proveedor, en MESES. Cada reglamento la escribe distinto:
+
+      «garantía ofrecida por el proveedor: 24 meses»       (lavadoras, lavavajillas…)
+      «garantía ofrecida por el fabricante: 24 meses»      (frigoríficos)
+      «garantía general ofrecida por el proveedor 2 Años»  (televisores)
+      «garantía ofrecida por el proveedor [meses] 12»      (teléfonos y tabletas)
+    """
+    m = re.search(r"garant[ií]a (?:general )?ofrecida por el (?:proveedor|fabricante):? (\d+) (meses|años)", texto, re.I)
+    if m:
+        return int(m.group(1)) * (12 if m.group(2).lower().startswith("a") else 1)
+    m = re.search(r"garant[ií]a ofrecida por el (?:proveedor|fabricante) \[meses\] (\d+)", texto, re.I)
+    return int(m.group(1)) if m else None
+
+
 # ------------------------------------------------------------- principal ----
 def categoria_de(nombre_archivo: str) -> str:
     base = nombre_archivo.lower().replace("_", "")
@@ -245,7 +261,7 @@ def extraer_ficha(ruta: Path) -> dict[str, Any]:
     crudo = EXTRACTORES[categoria](texto)
     privados = {k: crudo.pop(k) for k in [k for k in crudo if k.startswith("_")]}
     codigo = _buscar(texto, r"Número de registro EPREL: (\d+)", tipo="txt")
-    garantia = _buscar(texto, r"garantía ofrecida por el proveedor: (\d+) meses", tipo="txt")
+    garantia = _garantia_meses(texto)
     ficha = {
         "codigo_eprel": int(codigo) if codigo else None,
         "categoria": categoria,
@@ -255,7 +271,7 @@ def extraer_ficha(ruta: Path) -> dict[str, Any]:
         "ficha_pdf": f"fichas/{ruta.name}",
     }
     if garantia:
-        ficha["garantia_proveedor_meses"] = int(garantia)
+        ficha["garantia_proveedor_meses"] = garantia
     for destino, origen in (("marca", "_marca"), ("modelo", "_modelo")):
         if privados.get(origen):
             ficha[destino] = privados[origen]

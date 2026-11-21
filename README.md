@@ -16,7 +16,8 @@ pedidos. Proyecto final del *Diploma en Diseño e Implementación de Chatbots*.
 | Mostrar la ficha técnica de un modelo (consumo, ruido, medidas, capacidad…) | Inventar precios, stock o especificaciones: si no lo devuelve una herramienta, no lo dice |
 | **Comparar** 2 a 4 modelos y decir cuál gana en consumo, ruido, capacidad | Comparar productos de categorías distintas |
 | **Recomendar** "el que menos consume / el más silencioso / el más barato" (calculado con las fichas) | Cobros reales, diagnóstico de averías o consejos legales |
-| Responder envíos, pagos, garantía, devoluciones, instalación, facturas (FAQs verificadas) | Hablar de temas ajenos a la tienda: los rechaza con amabilidad |
+| Responder envíos, plazos, devoluciones, reembolsos, garantía, instalación y reclamos con la **política real de la tienda** (FAQs verificadas) | Hablar de temas ajenos a la tienda: los rechaza con amabilidad |
+| **Cotizar el envío** a cualquiera de los 43 distritos de Lima con la tarifa de la tienda (base + equipos pesados + escaleras), en soles | Cotizar envíos a Callao o provincias (fuera de cobertura) ni inventar el precio cuando falta un dato |
 | Reservar, cobrar (simulado), consultar y cancelar pedidos | Guardar datos de tarjeta: los enmascara antes de procesarlos |
 | Funcionar **sin clave de ningún modelo** (modo demo) | — |
 
@@ -26,9 +27,15 @@ Salidas reales del sistema en modo demo (sin API key):
 
 ```
 Tú:        ¿cuánto cuesta el envío?
-ElectroBot: Sí, entregamos a domicilio. El envío es gratis en compras desde $300; por debajo cuesta $15.
-            El plazo es de 2 a 5 días hábiles para productos pequeños (teléfonos, tabletas, bombillas)
-            y de 3 a 7 días hábiles para grandes electrodomésticos. […]            [ruta: faq]
+ElectroBot: El envío se cobra por distrito: la base va de S/ 10 a S/ 55 y se paga una vez por pedido y
+            dirección. Cada equipo pesado suma S/ 20 de manejo y S/ 10 por cada nivel que se suba por
+            escalera (hasta 3 niveles); los productos ligeros pagan solo la base. Dime el modelo y tu
+            distrito y te cotizo.                                                    [ruta: faq]
+
+Tú:        lavadora Signature a San Borja, cuarto piso sin ascensor
+ElectroBot: Envío a San Borja: S/ 65. S/ 15 de base (San Borja) + S/ 20 de manejo (1 equipo pesado × S/ 20)
+            + S/ 30 por escaleras (3 niveles × 1 equipo × S/ 10) = S/ 65. Entrega en 2 a 4 días hábiles.
+                                                                                     [ruta: cotizador]
 
 Tú:        compara el frigorífico HYUNDAI con el KOMFOTTEU OY00075MN-FQFR
 ElectroBot: Comparación:
@@ -86,7 +93,7 @@ flowchart LR
     S --> C{"Clasificador<br/>de mensajes"}
     C -- "duda de política parecida a una FAQ" --> F["FAQ verificada<br/>(respuesta fija, sin modelo)"]
     C -- "producto, acción o consulta abierta" --> L["Modelo de lenguaje<br/>+ herramientas"]
-    L --> T["Herramientas<br/>buscar · ficha · comparar · recomendar<br/>reservar · cobrar · consultar · cancelar"]
+    L --> T["Herramientas<br/>buscar · ficha · comparar · recomendar<br/>cotizar envío · reservar · cobrar · mis pedidos · cancelar"]
     L --> R["RAG con MMR<br/>políticas y guías (PDF)"]
     T --> D[("SQLite<br/>productos · pedidos · pagos · mensajes")]
     R --> P["pdfs/ (6 documentos)"]
@@ -116,7 +123,7 @@ Requisitos: **Python 3.12**, unos **2,5 GB** de disco (PyTorch) y conexión a in
 
 **Windows (PowerShell o cmd)**
 ```
-git clone <URL-del-repositorio> electrobot
+git clone https://github.com/percysoft/IA-ENGINEER-CHATBOT.git electrobot
 cd electrobot
 py -3.12 -m venv .venv
 .venv\Scripts\activate
@@ -127,7 +134,7 @@ python -m uvicorn app:app --port 8032
 
 **macOS / Linux**
 ```
-git clone <URL-del-repositorio> electrobot
+git clone https://github.com/percysoft/IA-ENGINEER-CHATBOT.git electrobot
 cd electrobot
 python3.12 -m venv .venv
 source .venv/bin/activate
@@ -154,6 +161,20 @@ LLM_MODEL=...         # nombre del modelo
 
 Sin ellos arranca en **modo demo**. El `.env` no se sube al repositorio. Todas las variables están documentadas
 en [`.env.example`](.env.example).
+
+#### Probado con un modelo real
+
+El flujo completo se verificó con **Claude Haiku 5.5** (`LLM_BASE_URL=https://api.anthropic.com`): los 32 escenarios de
+`probar_escenarios.py` pasan, y se revisaron a mano conversaciones de búsqueda, ficha, comparación, recomendación,
+**cotización de envío** (los 3 ejemplos del PDF y sus casos límite), reservar → pagar → cancelar (por chat y con los
+botones de la interfaz, con el stock repuesto), consulta de pedidos propios, devoluciones, reclamos, garantía por
+modelo, seguridad y preguntas que la política no responde. Lo que conviene saber:
+
+- **Coste**: un turno con herramientas usa unos 4 000 a 18 000 tokens de entrada (los esquemas de las herramientas
+  pesan); los 32 escenarios gastan ≈ 300 000 de entrada y 8 000 de salida.
+- **No es del todo determinista**: a veces el modelo intenta cotizar sin buscar antes el código del modelo y gasta una
+  ronda. Por eso hay 5 rondas de herramientas por turno (`MAX_VUELTAS`) y una instrucción final que fuerza la respuesta.
+- Solo se probó con **un** modelo y proveedor; con otros el comportamiento puede variar.
 
 ## Uso de la API
 
@@ -182,9 +203,11 @@ curl "http://127.0.0.1:8032/api/productos?categoria=lavadora&precio_max=400"
 | `ficha_producto` | Especificaciones completas de un modelo (de su ficha EPREL) |
 | `comparar_productos` | Compara 2 a 4 modelos de la misma categoría |
 | `recomendar_productos` | Ranking por consumo, ruido, clase, capacidad, autonomía, agua o precio |
+| `cotizar_envio` | Costo de envío a un distrito de Lima: base + S/ 20 por equipo pesado + S/ 10 por nivel de escalera (reglas del PDF; no se calcula de memoria) |
 | `consultar_stock` | Unidades disponibles |
 | `reservar_pedido` · `cobrar_pedido` | Crea el pedido (descuenta stock, atómico) y lo cobra (simulado) |
-| `consultar_pedido` · `cancelar_pedido` | Estado y anulación (devuelve el stock) |
+| `mis_pedidos` | Lista los pedidos del cliente (para «mi pedido» o «págala» sin dar el id, sin fiarse de la memoria de la charla) |
+| `consultar_pedido` · `cancelar_pedido` | Estado y anulación de un pedido concreto (devuelve el stock) |
 | `buscar_politica` | RAG sobre las políticas y guías de la tienda |
 
 El usuario nunca lo elige el modelo: sale de la sesión, así que nadie puede operar pedidos ajenos.
@@ -197,15 +220,17 @@ El usuario nunca lo elige el modelo: sale de la sesión, así que nadie puede op
 | **Volumen** | 50 productos · 10 categorías (5 por categoría) · 45 precios del Excel y 5 estimados (las TVs no estaban en el Excel) |
 | **Limpieza** | Cada categoría sigue un reglamento europeo distinto: hay un extractor con reglas por categoría; se normalizan unidades (mm → cm), números con espacios de miles ("1 785") y valores múltiples |
 | **Validación** | `validar_catalogo.py` falla si hay duplicados, precios o stock inválidos, PDFs inexistentes o campos obligatorios vacíos; las pruebas contrastan 8 productos con los valores de su PDF |
-| **Complemento público** | Portal Your Europe (garantía legal de 2 años, desistimiento de 14 días) como base de las políticas |
-| **Sintético** | El stock (semilla fija, reproducible; 2 productos agotados a propósito) y las políticas de la tienda |
+| **Políticas de la tienda** | `pdfs/politicas_tienda_electrodomesticos_2.pdf`, aportado por el equipo (Lima, en soles): envío por distrito, equipos pesados, devoluciones, fallas y reclamos. Es la fuente de las FAQs y de las tarifas (`data/tarifas_envio.json`) |
+| **Sintético** | El stock (semilla fija, reproducible; 2 productos agotados a propósito). Los precios de 5 televisores son estimados |
+| **Clasificación de envío** | Cada producto tiene `es_pesado` (sí / no / **pendiente**): lavadoras, lavasecadoras y frigoríficos son pesados por categoría; para 15 modelos (lavavajillas, aires, calentadores) el peso embalado no está en la ficha y queda pendiente, como indica la política |
+| **Garantía** | 35 de 50 modelos declaran su garantía en la ficha EPREL; se muestra al consultar el modelo. Si no figura, se dice (la política remite a la ficha del modelo) |
 
 Detalle y decisiones en [`docs/datos.md`](docs/datos.md). Para regenerar:
 
 ```
 python -m ingesta.construir_catalogo     # fichas + Excel  -> data/catalogo.json
 python -m ingesta.validar_catalogo       # comprueba el catálogo
-python -m ingesta.politicas              # políticas        -> pdfs/*.pdf y data/faq.json
+python -m ingesta.politicas              # FAQs y guías     -> data/faq.json y pdfs/Guia_*.pdf (no toca el PDF de la tienda)
 ```
 
 (Estos tres pasos usan `openpyxl` y `reportlab`, incluidos en `requirements.txt`.)
@@ -213,34 +238,41 @@ python -m ingesta.politicas              # políticas        -> pdfs/*.pdf y dat
 ## Pruebas y calidad
 
 ```
-python -m pytest -q                      # 183 pruebas automáticas, sin red ni costo
-python probar_escenarios.py              # con el servidor en marcha: 25 escenarios de punta a punta
-python evaluar.py                        # reproduce las métricas de la tabla siguiente
+python -m pytest -q                      # 271 pruebas automáticas, sin red ni costo
+python probar_escenarios.py              # con el servidor en marcha: 32 escenarios de punta a punta
+python evaluar.py                        # reproduce las métricas de FAQ y RAG de la tabla siguiente
 ```
 
 | Métrica | Resultado |
 |---|---|
-| FAQ en frases nuevas (conjunto de reserva, 30 casos): respuesta directa | 10/30 (33 %), **todas correctas** |
-| Idem, contando los casos en que el modelo recibe la FAQ correcta como contexto | 25/30 (83 %) |
-| Preguntas de producto o cortesía contestadas con una FAQ por error | **0** de 28 |
-| RAG con embeddings reales: documento correcto primero / entre los 3 primeros | 9/10 · 10/10 |
-| Catálogo: errores del validador | 0 (7 avisos conocidos, ver `docs/datos.md`) |
+| **Respuestas directas de FAQ equivocadas**, sumando 4 conjuntos de frases nuevas (103 frases) | **0** de 37 respondidas directo |
+| Respuesta directa de FAQ en frases nuevas (conjunto limpio D, 26 casos) | 7/26 (27 %), **todas correctas** |
+| Idem, contando los casos en que el modelo recibe la FAQ correcta como contexto | 22/26 (85 %) |
+| Preguntas de producto, cotizaciones o sin respuesta en las políticas contestadas con una FAQ por error | **0** de 44 |
+| RAG con embeddings reales: documento correcto primero | 9/10 |
+| RAG: la respuesta está en los 3 primeros fragmentos (21 consultas, cortas incluidas) | 19/21 |
+| Cotización de envío: los 3 ejemplos del PDF (S/ 35, S/ 65, S/ 100 y S/ 15) | exactos |
+| Tarifas por distrito: JSON frente al texto del PDF | 43/43 coinciden |
+| Catálogo: errores del validador | 0 (8 avisos conocidos, ver `docs/datos.md`) |
 
-El umbral de las FAQs es conservador a propósito (0,55): son temas críticos (pagos, garantía, devoluciones) y
-una respuesta directa equivocada es peor que pasar la pregunta al modelo. Las pruebas automáticas usan un
-modelo simulado; con un modelo real el comportamiento depende del proveedor elegido.
+El clasificador de FAQs es conservador a propósito: son temas críticos (pagos, garantía, devoluciones) y una
+respuesta directa equivocada es peor que pasar la pregunta al modelo. Además del umbral (0,55), una pregunta que
+menciona algo que la FAQ no cubre (p. ej. «clase de **centrifugado**» frente a la FAQ de clase energética) pasa
+al modelo, que recibe esa FAQ como contexto. Las pruebas automáticas usan un modelo simulado y nunca llaman a un
+proveedor real, aunque exista un `.env` con clave.
 
 ## Estructura del repositorio
 
 ```
 app.py              API FastAPI y rutas            comparador.py   comparar y recomendar (lógica pura)
 chat_service.py     el turno completo y el modo demo  tools.py     herramientas del modelo
+envio.py            cotizador de envío (tarifa por distrito, reglas del PDF)
 db.py               SQLite: catálogo, pedidos, búsqueda  security.py  enmascarado, inyección, fuera de alcance
 faq_service.py      clasificador de FAQs           rag_service.py  RAG con MMR sobre pdfs/
 config.py · logs.py configuración y logs           router_llm.py   puente al cliente de LLM (_comun/)
 ingesta/            PDFs EPREL -> catálogo; políticas -> PDFs y FAQs
-data/               catalogo.json · faq.json (la base y los logs se generan solos)
-fichas/ · pdfs/     50 fichas EPREL · 6 documentos de políticas y guías
+data/               catalogo.json · faq.json · tarifas_envio.json (la base y los logs se generan solos)
+fichas/ · pdfs/     50 fichas EPREL · política de la tienda (PDF) + 2 guías
 static/             interfaz web             tests/   pruebas        docs/   documentación de datos
 evaluar.py · probar_escenarios.py
 ```
@@ -256,7 +288,9 @@ evaluar.py · probar_escenarios.py
 ## Limitaciones conocidas
 
 - Sin modelo configurado (modo demo) no se pueden reservar ni cobrar pedidos; sí buscar, comparar y recomendar.
-- Los 5 precios de televisores son estimados, y el stock y las políticas son de demostración.
+- Los 5 precios de televisores son estimados y el stock es de demostración. Los precios del catálogo están en **dólares (USD)** y las tarifas de envío y recojo, en **soles (S/)**, tal como vienen en cada fuente: el bot no las convierte ni las mezcla.
+- La política de la tienda no trae medios de contacto, horarios ni facturación: el bot lo dice en lugar de inventarlos.
+- 15 modelos (lavavajillas, aires acondicionados y calentadores) tienen el peso pendiente de verificar: no se les cotiza el envío hasta que la tienda lo confirme.
 - La detección de temas ajenos a la tienda es una lista corta de palabras; con un modelo real, el prompt cubre el resto.
 - "El que menos consume" favorece a los aparatos pequeños: la respuesta lo avisa y sugiere mirar la clase energética.
 - Un frigorífico, aire o calentador sin dato en su ficha (por ejemplo el aire LIFEZEAL NX99976LM-JSIT, sin SEER)
@@ -265,6 +299,6 @@ evaluar.py · probar_escenarios.py
 ## Créditos
 
 - Fichas técnicas: base de datos pública [EPREL](https://eprel.ec.europa.eu), Comisión Europea.
-- Marco de garantía y desistimiento: portal [Your Europe](https://europa.eu/youreurope/citizens/consumers/shopping/guarantees/faq/index_es.htm).
+- Políticas de compra y posventa: documento `politicas_tienda_electrodomesticos_2.pdf`, aportado por el equipo (referencias del propio PDF: Código de Protección y Defensa del Consumidor, art. 97, y guía de Indecopi; distritos según INEI).
 - La base técnica (FastAPI, FAQ híbrido, RAG con MMR, logs) parte del producto de ejemplo de la sesión 7 del
   diploma, adaptado y ampliado para este proyecto.

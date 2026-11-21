@@ -30,7 +30,9 @@
         "gwp": 675
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2901148_ES_AireAcondicionado3.pdf"
+      "ficha_pdf": "fichas/Fiche_2901148_ES_AireAcondicionado3.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "AIR-2901151",
@@ -56,7 +58,9 @@
         "gwp": 675
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2901151_ES_AireAcondicionado1.pdf"
+      "ficha_pdf": "fichas/Fiche_2901151_ES_AireAcondicionado1.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "AIR-2901152",
@@ -82,7 +86,9 @@
         "gwp": 675
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2901152_ES_AireAcondicionado4.pdf"
+      "ficha_pdf": "fichas/Fiche_2901152_ES_AireAcondicionado4.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "AIR-2906462",
@@ -108,7 +114,9 @@
         "gwp": 675
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2906462_ES_AireAcondicionado2.pdf"
+      "ficha_pdf": "fichas/Fiche_2906462_ES_AireAcondicionado2.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "AIR-2906470",
@@ -129,7 +137,9 @@
         "gwp": 1
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2906470_ES_AireAcondicionado5.pdf"
+      "ficha_pdf": "fichas/Fiche_2906470_ES_AireAcondicionado5.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "CAL-2699250",
@@ -151,7 +161,9 @@
         "ruido_db": 15
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2699250_ES_CalentadorAgua1.pdf"
+      "ficha_pdf": "fichas/Fiche_2699250_ES_CalentadorAgua1.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "CAL-2700207",
@@ -173,7 +185,9 @@
         "ruido_db": 15
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2700207_ES_CalentadorAgua4.pdf"
+      "ficha_pdf": "fichas/Fiche_2700207_ES_CalentadorAgua4.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "CAL-2700288",
@@ -195,7 +209,9 @@
         "ruido_db": 15
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2700288_ES_CalentadorAgua2.pdf"
+      "ficha_pdf": "fichas/Fiche_2700288_ES_CalentadorAgua2.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "CAL-2700302",
@@ -217,7 +233,9 @@
         "ruido_db": 15
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2700302_ES_CalentadorAgua3.pdf"
+      "ficha_pdf": "fichas/Fiche_2700302_ES_CalentadorAgua3.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "CAL-2902217",
@@ -240,7 +258,9 @@
         "ruido_db": 60
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2902217_ES_CalentadorAgua5.pdf"
+      "ficha_pdf": "fichas/Fiche_2902217_ES_CalentadorAgua5.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "FRI-2896682",
@@ -264,8 +284,10 @@
         "ancho_mm": 553,
         "fondo_mm": 574
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2896682_ES_Frigorifico1.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2896682_ES_Frigorifico1.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "FRI-2906551",
@@ -289,8 +311,10 @@
         "ancho_mm": 475,
         "fondo_mm": 450
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2906551_ES_Frigorifico3.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2906551_ES_Frigorifico3.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "FRI-2906554",
@@ -314,8 +338,10 @@
         "ancho_mm": 475,
         "fondo_mm": 450
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2906554_ES_Frigorifico5.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2906554_ES_Frigorifico5.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "FRI-2906724",
@@ -339,8 +365,10 @@
         "ancho_mm": 450,
         "fondo_mm": 477
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2906724_ES_Frigorifico4.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2906724_ES_Frigorifico4.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "FRI-2914604",
@@ -364,8 +392,10 @@
         "ancho_mm": 540,
         "fondo_mm": 550
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2914604_ES_Frigorifico2.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2914604_ES_Frigorifico2.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LUZ-2770686",
@@ -389,7 +419,9 @@
         "potencia_w": 2.9
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2770686_ES_FuenteLuminosa3.pdf"
+      "ficha_pdf": "fichas/Fiche_2770686_ES_FuenteLuminosa3.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "LUZ-2831827",
@@ -413,7 +445,9 @@
         "potencia_w": 4.5
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2831827_ES_FuenteLuminosa4.pdf"
+      "ficha_pdf": "fichas/Fiche_2831827_ES_FuenteLuminosa4.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "LUZ-2831828",
@@ -437,7 +471,9 @@
         "potencia_w": 4.5
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2831828_ES_FuenteLuminosa2.pdf"
+      "ficha_pdf": "fichas/Fiche_2831828_ES_FuenteLuminosa2.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "LUZ-2831829",
@@ -461,7 +497,9 @@
         "potencia_w": 4.5
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2831829_FuenteLuminosa1.pdf"
+      "ficha_pdf": "fichas/Fiche_2831829_FuenteLuminosa1.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "LUZ-2862246",
@@ -489,7 +527,9 @@
         "potencia_w": 24
       },
       "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2862246_ES_FuenteLuminosa5.pdf"
+      "ficha_pdf": "fichas/Fiche_2862246_ES_FuenteLuminosa5.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "LAV-2857611",
@@ -517,7 +557,9 @@
         "fondo_cm": 59.5
       },
       "garantia_proveedor_meses": 12,
-      "ficha_pdf": "fichas/Fiche_2857611_ES_Lavadora3.pdf"
+      "ficha_pdf": "fichas/Fiche_2857611_ES_Lavadora3.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LAV-2900931",
@@ -545,7 +587,9 @@
         "fondo_cm": 52
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2900931_ES_Lavadora2.pdf"
+      "ficha_pdf": "fichas/Fiche_2900931_ES_Lavadora2.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LAV-2903304",
@@ -573,7 +617,9 @@
         "fondo_cm": 50
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2903304_ES_Lavadora1.pdf"
+      "ficha_pdf": "fichas/Fiche_2903304_ES_Lavadora1.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LAV-2906771",
@@ -601,7 +647,9 @@
         "fondo_cm": 85
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2906771_ES_Lavadora4.pdf"
+      "ficha_pdf": "fichas/Fiche_2906771_ES_Lavadora4.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LAV-2906778",
@@ -629,7 +677,9 @@
         "fondo_cm": 85
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2906778_ES_Lavadora5.pdf"
+      "ficha_pdf": "fichas/Fiche_2906778_ES_Lavadora5.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LSC-2818308",
@@ -654,7 +704,9 @@
         "fondo_cm": 64
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2818308_ES_LavaSecadora1.pdf"
+      "ficha_pdf": "fichas/Fiche_2818308_ES_LavaSecadora1.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LSC-2875554",
@@ -679,7 +731,9 @@
         "fondo_cm": 52
       },
       "garantia_proveedor_meses": 6,
-      "ficha_pdf": "fichas/Fiche_2875554_ES_LavaSecadora3.pdf"
+      "ficha_pdf": "fichas/Fiche_2875554_ES_LavaSecadora3.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LSC-2877078",
@@ -704,7 +758,9 @@
         "fondo_cm": 56
       },
       "garantia_proveedor_meses": 36,
-      "ficha_pdf": "fichas/Fiche_2877078_ES_LavaSecadora4.pdf"
+      "ficha_pdf": "fichas/Fiche_2877078_ES_LavaSecadora4.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LSC-2896197",
@@ -729,7 +785,9 @@
         "fondo_cm": 54
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2896197_ES_LavaSecadora5.pdf"
+      "ficha_pdf": "fichas/Fiche_2896197_ES_LavaSecadora5.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LSC-2912249",
@@ -754,7 +812,9 @@
         "fondo_cm": 56
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2912249_ES_LavaSecadora2.pdf"
+      "ficha_pdf": "fichas/Fiche_2912249_ES_LavaSecadora2.pdf",
+      "es_pesado": true,
+      "es_pesado_origen": "categoria_pesada"
     },
     {
       "codigo": "LVJ-2650980",
@@ -782,7 +842,9 @@
         "fondo_cm": 55
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2650980_ES_Lavavajillas2.pdf"
+      "ficha_pdf": "fichas/Fiche_2650980_ES_Lavavajillas2.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "LVJ-2650985",
@@ -810,7 +872,9 @@
         "fondo_cm": 55
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2650985_ES_Lavavajillas3.pdf"
+      "ficha_pdf": "fichas/Fiche_2650985_ES_Lavavajillas3.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "LVJ-2701612",
@@ -838,7 +902,9 @@
         "fondo_cm": 55
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2701612_ES_Lavavajillas1.pdf"
+      "ficha_pdf": "fichas/Fiche_2701612_ES_Lavavajillas1.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "LVJ-2906919",
@@ -866,7 +932,9 @@
         "fondo_cm": 59
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2906919_ES_Lavavajillas4.pdf"
+      "ficha_pdf": "fichas/Fiche_2906919_ES_Lavavajillas4.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "LVJ-2906928",
@@ -894,7 +962,9 @@
         "fondo_cm": 59
       },
       "garantia_proveedor_meses": 24,
-      "ficha_pdf": "fichas/Fiche_2906928_ES_Lavavajillas5.pdf"
+      "ficha_pdf": "fichas/Fiche_2906928_ES_Lavavajillas5.pdf",
+      "es_pesado": null,
+      "es_pesado_origen": "pendiente_de_verificar"
     },
     {
       "codigo": "TAB-2905555",
@@ -923,8 +993,10 @@
         "anios_actualizaciones": 5,
         "puerto_carga": "USB-C"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2905555_ES_Tablet5.pdf"
+      "garantia_proveedor_meses": 60,
+      "ficha_pdf": "fichas/Fiche_2905555_ES_Tablet5.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "TAB-2908284",
@@ -953,8 +1025,10 @@
         "anios_actualizaciones": 5,
         "puerto_carga": "USB-C"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2908284_ES_Tablet4.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2908284_ES_Tablet4.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "TAB-2908300",
@@ -983,8 +1057,10 @@
         "anios_actualizaciones": 5,
         "puerto_carga": "USB-C"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2908300_ES_Tablet3.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2908300_ES_Tablet3.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "TAB-2912625",
@@ -1013,8 +1089,10 @@
         "anios_actualizaciones": 5,
         "puerto_carga": "USB-C"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2912625_ES_Tablet1.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2912625_ES_Tablet1.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "TAB-2912632",
@@ -1043,8 +1121,10 @@
         "anios_actualizaciones": 5,
         "puerto_carga": "USB-C"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2912632_ES_Tablet2.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2912632_ES_Tablet2.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "TEF-2844203",
@@ -1073,8 +1153,10 @@
         "anios_actualizaciones": 5,
         "puerto_carga": "USB-C"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2844203_ES_TelefonoInfeligente3.pdf"
+      "garantia_proveedor_meses": 12,
+      "ficha_pdf": "fichas/Fiche_2844203_ES_TelefonoInfeligente3.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "TEF-2849951",
@@ -1103,8 +1185,10 @@
         "anios_actualizaciones": 5,
         "puerto_carga": "USB-C"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2849951_ES_TelefonoInteligente4.pdf"
+      "garantia_proveedor_meses": 12,
+      "ficha_pdf": "fichas/Fiche_2849951_ES_TelefonoInteligente4.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "TEF-2888818",
@@ -1133,8 +1217,10 @@
         "anios_actualizaciones": 5,
         "puerto_carga": "USB-C"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2888818_ES_TelefonoInteligente5.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2888818_ES_TelefonoInteligente5.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "TEF-2912641",
@@ -1163,8 +1249,10 @@
         "anios_actualizaciones": 5,
         "puerto_carga": "USB-C"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2912641_ES_TelefonoInteligente2.pdf"
+      "garantia_proveedor_meses": 60,
+      "ficha_pdf": "fichas/Fiche_2912641_ES_TelefonoInteligente2.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "TEF-2912646",
@@ -1193,8 +1281,10 @@
         "anios_actualizaciones": 5,
         "puerto_carga": "USB-C"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2912646_ES_TelefonoInteligente1.pdf"
+      "garantia_proveedor_meses": 60,
+      "ficha_pdf": "fichas/Fiche_2912646_ES_TelefonoInteligente1.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "peso_imposible"
     },
     {
       "codigo": "TEL-2796034",
@@ -1218,8 +1308,10 @@
         "potencia_encendido_w": 17,
         "hdr_clase": "no aplicable"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2796034_ES_Television1.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2796034_ES_Television1.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "estimado_equipo"
     },
     {
       "codigo": "TEL-2796061",
@@ -1243,8 +1335,10 @@
         "potencia_encendido_w": 17,
         "hdr_clase": "no aplicable"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2796061_ES_Television4.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2796061_ES_Television4.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "estimado_equipo"
     },
     {
       "codigo": "TEL-2796082",
@@ -1268,8 +1362,10 @@
         "potencia_encendido_w": 17,
         "hdr_clase": "no aplicable"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2796082_ES_Television2.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2796082_ES_Television2.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "estimado_equipo"
     },
     {
       "codigo": "TEL-2877370",
@@ -1293,8 +1389,10 @@
         "potencia_encendido_w": 54,
         "hdr_clase": "G"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2877370_ES_Television3.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2877370_ES_Television3.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "estimado_equipo"
     },
     {
       "codigo": "TEL-2910734",
@@ -1318,8 +1416,10 @@
         "potencia_encendido_w": 23,
         "hdr_clase": "G"
       },
-      "garantia_proveedor_meses": null,
-      "ficha_pdf": "fichas/Fiche_2910734_ES_Television5.pdf"
+      "garantia_proveedor_meses": 24,
+      "ficha_pdf": "fichas/Fiche_2910734_ES_Television5.pdf",
+      "es_pesado": false,
+      "es_pesado_origen": "estimado_equipo"
     }
   ]
 }

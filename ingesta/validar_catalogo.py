@@ -34,6 +34,8 @@ OBLIGATORIOS = {
 }
 # La ficha del aire acondicionado portátil LIFEZEAL no declara SEER ni clase (no es un error nuestro).
 SIN_CLASE_PERMITIDO = {2906470}
+# Política de envío: estas categorías son SIEMPRE pesadas (el PDF las enumera).
+CATEGORIAS_PESADAS = {"lavadora", "lavasecadora", "frigorifico"}
 
 
 def validar(catalogo: dict[str, Any], raiz: Path = RAIZ) -> tuple[list[str], list[str]]:
@@ -79,8 +81,17 @@ def validar(catalogo: dict[str, Any], raiz: Path = RAIZ) -> tuple[list[str], lis
         if p.get("categoria") == "lavadora" and detalle.get("alto_cm") and detalle.get("fondo_cm"):
             if detalle["alto_cm"] < detalle["fondo_cm"]:
                 avisos.append(f"{cod}: la ficha declara alto {detalle['alto_cm']} cm < fondo {detalle['fondo_cm']} cm (dato del proveedor)")
+        if "es_pesado" not in p:
+            errores.append(f"{cod}: falta 'es_pesado' (clasificación para el envío)")
+        elif p.get("categoria") in CATEGORIAS_PESADAS and p["es_pesado"] is not True:
+            errores.append(f"{cod}: {p['categoria']} es pesada por categoría y está marcada {p['es_pesado']}")
         if p.get("precio_origen") == "estimado_equipo":
             avisos.append(f"{cod}: precio estimado por el equipo (confirmar)")
+    pendientes = sorted({p["categoria"] for p in productos if "es_pesado" in p and p["es_pesado"] is None})
+    if pendientes:
+        n = sum(1 for p in productos if "es_pesado" in p and p["es_pesado"] is None)
+        avisos.append(f"{n} productos con es_pesado pendiente de verificar (peso embalado no declarado en la ficha): "
+                      + ", ".join(pendientes))
     return errores, avisos
 
 

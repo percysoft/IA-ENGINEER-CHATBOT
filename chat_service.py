@@ -17,12 +17,13 @@ from __future__ import annotations
 import json
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import comparador
 import config
 import db
+import envio
 import logs
 import security
 import tools as tools_mod
@@ -47,9 +48,27 @@ RE_INTENCION_PRODUCTO = re.compile(
     r"busc[ao]|tienen|hay |quiero (?:un|una|unos|unas|comprar|\d)|dame|stock|disponib|marcas?|"
     r"modelos?|m[aá]s (?:barat|eficien|silencios|ahorr)|menos consume|clase [a-g]\b|catalogo|catálogo",
     re.IGNORECASE)
+# Preguntar por el estado de un pedido propio (no «cómo cancelo un pedido», que es una duda de proceso).
+RE_ESTADO_PEDIDO = re.compile(
+    r"(estado|c[oó]mo va|d[oó]nde est[aá]|qu[eé] pas[oó] con|cu[aá]ndo llega|ya (lleg[oó]|sali[oó])).{0,25}"
+    r"\b(mi|el|mis|los)\s+(pedidos?|compras?)\b|\b(mi|mis)\s+(pedidos?|compras?)\b.{0,25}(estado|llega|lleg[oó])",
+    re.IGNORECASE)
+# Palabras largas de charla que no delatan un tema distinto al de la FAQ.
+PALABRAS_DE_CONVERSACION = {
+    "necesito", "quisiera", "gustaria", "podrian", "podrias", "ustedes", "informacion", "explicame",
+    "explicar", "pregunta", "consulta", "ayudarme", "comunicarme", "cualquier", "realmente",
+    # interrogativos y verbos de charla (son largos de 6 letras y no delatan un tema distinto)
+    "cuando", "cuanto", "cuantos", "cuantas", "tiempo", "quiero", "pueden", "podemos", "tienen", "donde",
+    "quisiera", "gustaria", "desean", "dijeron", "saber", "favor", "ayuda", "hacer", "hacen", "estan",
+}
+# Largo mínimo (letras) de una palabra para que, si la FAQ no la menciona, la pregunta vaya al modelo.
+MIN_LARGO_TERMINO = 6
 RE_RUIDO = re.compile(r"silenci|ruido", re.IGNORECASE)
 RE_PRECIO = re.compile(r"barat|econ[oó]mic", re.IGNORECASE)
 RE_EFICIENTE = re.compile(r"eficien", re.IGNORECASE)
+ORDINALES = {"primer": 1, "primero": 1, "segundo": 2, "tercer": 3, "tercero": 3, "cuarto": 4, "quinto": 5}
+RE_ASCENSOR = re.compile(r"\bcon ascensor\b|ascensor apto|en el ingreso|en la puerta|en la entrada", re.IGNORECASE)
+RE_PISO = re.compile(r"\b(primer|primero|segundo|tercer|tercero|cuarto|quinto)\s+piso\b|\bpiso\s+(\d+)\b|\b(\d+)\s*(?:er|ro|do|to|vo|mo|º|°)\s+piso\b", re.IGNORECASE)
 RE_BATERIA = re.compile(r"bater[ií]a|autonom[ií]a|dura(?:ci[oó]n)? la carga", re.IGNORECASE)
 
 SALUDO_DEMO = ("¡Hola! Soy ElectroBot, el asistente de ElectroHogar. Puedo buscar y comparar "
@@ -86,17 +105,34 @@ Tienes herramientas y son la única fuente de verdad:
 - comparar_productos: compara 2 a 4 modelos de la misma categoría (usa los códigos).
 - recomendar_productos: "el que menos consume / más silencioso / más barato" de una categoría.
   Para estas preguntas usa la herramienta: no deduzcas el ranking de memoria.
+- cotizar_envio: costo de envío a un distrito de Lima (base + equipos pesados + escaleras), en soles.
 - consultar_stock: disponibilidad.
 - reservar_pedido: crea el pedido y descuenta stock. Solo con producto y cantidad claros.
 - cobrar_pedido: cobra un pedido reservado (tarjeta, efectivo o transferencia).
-- consultar_pedido / cancelar_pedido: estado y anulación.
+- mis_pedidos: lista los pedidos del cliente (id, producto, total, estado). Úsala siempre que
+  hable de «mi pedido», «págala» o «cancélalo» sin dar el id: no confíes en la memoria de la charla.
+- consultar_pedido / cancelar_pedido: estado y anulación de un pedido concreto.
 - buscar_politica: documentos de la tienda (envíos, devoluciones, garantía, pagos, servicio
   técnico) y guías para leer la etiqueta energética y elegir un electrodoméstico.
 
 Reglas:
 - No inventes precios, stock, plazos, ids ni especificaciones: si no lo devolvió una
   herramienta, no lo sabes. Si no hay un producto que coincida, dilo y propón alternativas.
-- Los precios están en dólares (USD). La clase energética va de A (más eficiente) a G.
+- Los precios del CATÁLOGO están en dólares (USD); las tarifas de envío y de recojo de las políticas están
+  en SOLES (S/). No las conviertas ni las sumes sin aclarar la moneda de cada una.
+- La clase energética va de A (más eficiente) a G.
+- Cada producto trae su `moneda` (USD): escribe «USD 349» o «US$ 349», nunca «S/ 349». «S/» es solo para el
+  envío y el recojo.
+- No muestres ids internos (FAQ-017, PED-… solo los del cliente): explica con tus palabras.
+- Para cotizar un envío usa cotizar_envio (modelo y distrito). Si hay un equipo pesado y no sabes el
+  acceso, haz la pregunta que devuelve la herramienta. Si la clasificación del modelo está pendiente,
+  dilo: no adivines el precio. Atención al Cliente confirma los casos que la herramienta no cotiza.
+- Si el cliente quiere presentar una queja o un reclamo, puedes ayudarle a redactar el texto, pero
+  aclara que el registro solo se completa al enviar el formulario del Libro de Reclamaciones y obtener
+  la constancia. Si pide algo que las políticas no dicen (horarios, medios de contacto), di que no
+  tienes ese dato: no lo inventes.
+- Cuando buscar_politica devuelve fragmentos, LÉELOS COMPLETOS y responde con su contenido
+  (cita el documento). Solo di que no lo encuentras si ningún fragmento trata el tema.
 - Si el cliente pide comprar y está claro qué y cuánto, reserva; luego pregunta cómo paga.
 - Cuando reserves o cobres, informa el id, el total y el estado.
 - Si el mensaje es un saludo o una cortesía, responde en una frase y ofrece ayuda
@@ -181,19 +217,46 @@ class ServicioChat:
         return db.borrar_sesion(session_id)
 
     # -- clasificación del mensaje -----------------------------------------
-    def clasificar(self, texto: str) -> Decision:
+    def clasificar(self, texto: str, usuario_id: str | None = None) -> Decision:
         """Decide la ruta de un mensaje: FAQ, modelo o escalado. Es lo que usa el turno real.
 
-        Las guardias de acción ("págala", un id PED-…) y de producto (marca, modelo, consulta de
-        catálogo) mandan el mensaje al modelo aunque se parezca a una FAQ.
+        Mandan el mensaje al modelo aunque se parezca a una FAQ: una acción ("págala", un id
+        PED-…), una consulta de producto (marca, modelo, catálogo), preguntar por un pedido que el
+        cliente ya tiene, y una pregunta con términos concretos que la FAQ no cubre.
         """
         accion = RE_ACCION.search(texto)
-        motivo_producto = None if accion else self.guardia_producto(texto)
-        return self.faq.clasificar(
+        motivo = None if accion else (self.guardia_producto(texto) or self.guardia_pedido_propio(texto, usuario_id))
+        decision = self.faq.clasificar(
             texto,
-            forzar_llm=bool(accion or motivo_producto),
-            motivo_forzado=(f"peticion de accion: {accion.group(0)!r}" if accion else motivo_producto),
+            forzar_llm=bool(accion or motivo),
+            motivo_forzado=(f"peticion de accion: {accion.group(0)!r}" if accion else motivo),
         )
+        if decision.ruta == "faq" and decision.faq is not None:
+            ajenos = self.terminos_fuera_de_la_faq(texto, decision.faq)
+            if ajenos:
+                # Una FAQ solo "parecida" no debe contestar algo distinto de lo que se preguntó
+                # (p. ej. «clase de centrifugado» no es «clase energética»): responde el modelo,
+                # con esa FAQ como contexto verificado.
+                decision = replace(decision, ruta="llm", faq=None, motivo=(
+                    f"la pregunta menciona {', '.join(ajenos[:3])}, que la FAQ no cubre"))
+        return decision
+
+    # -- guardias del clasificador -------------------------------------------
+    def terminos_fuera_de_la_faq(self, texto: str, faq: Any) -> list[str]:
+        """Palabras largas de la pregunta que la FAQ no menciona ni en sus variaciones ni en su respuesta."""
+        cache = self.__dict__.setdefault("_raices_faq", {})
+        if faq.id not in cache:
+            texto_faq = security.normalizar(" ".join([faq.pregunta, *faq.variaciones, faq.respuesta]))
+            cache[faq.id] = {p[:6] for p in re.findall(r"[a-zñ]{6,}", texto_faq)}
+        palabras = set(re.findall(r"[a-zñ]{%d,}" % MIN_LARGO_TERMINO, security.normalizar(texto)))
+        return sorted(p for p in palabras if p[:6] not in cache[faq.id] and p not in PALABRAS_DE_CONVERSACION)
+
+    @staticmethod
+    def guardia_pedido_propio(texto: str, usuario_id: str | None) -> str | None:
+        """Si el cliente YA tiene pedidos y pregunta por el suyo, no sirve la FAQ genérica."""
+        if usuario_id and RE_ESTADO_PEDIDO.search(texto) and db.pedidos_de(usuario_id):
+            return "consulta de un pedido propio: se consultan sus pedidos"
+        return None
 
     # -- guardia de producto -----------------------------------------------
     @staticmethod
@@ -210,6 +273,8 @@ class ServicioChat:
             return "saludo con una petición vaga: el modelo pregunta qué necesita"
         if db.menciona_producto(texto):
             return "producto concreto (marca o modelo): se consulta el catálogo"
+        if envio.menciona_distrito(texto):
+            return "cotización de envío a un distrito: se calcula con la tarifa"
         if RE_INTENCION_PRODUCTO.search(texto) and db.buscar_productos(
                 texto, limite=1, exigir_consulta=True):
             return "consulta de catálogo (precio/stock/especificaciones)"
@@ -263,7 +328,7 @@ class ServicioChat:
                                       modo="sin_llm")
 
         # 3. clasificador de FAQs (con guardias de acción y de producto)
-        decision = self.clasificar(limpio)
+        decision = self.clasificar(limpio, usuario_id)
         logs.info("clasificacion", turno_id, ruta=decision.ruta,
                   sim=round(decision.similitud, 3),
                   segunda=round(decision.similitud_segunda, 3),
@@ -400,7 +465,12 @@ class ServicioChat:
                                      "content": json.dumps(resultado, ensure_ascii=False,
                                                            default=str)})
 
-            resp = self.router.chat(mensajes, temperature=0.3, max_tokens=400)
+            # Se agotaron las rondas de herramientas: se pide expresamente la respuesta final (sin una
+            # instrucción, algunos modelos devuelven un mensaje vacío tras una cadena larga de herramientas).
+            mensajes.append({"role": "user", "content": "(Sistema) Ya tienes los resultados de las herramientas. "
+                                                         "Responde ahora al cliente con lo que sabes; no uses más herramientas."})
+            logs.aviso("llm.rondas_agotadas", turno_id, rondas=config.MAX_VUELTAS, herramientas=len(usadas))
+            resp = self.router.chat(mensajes, temperature=0.3, max_tokens=500)
             texto = (resp.texto or "").strip() or "No pude completar la gestión."
             return self._cerrar_texto(texto, usuario_id, session_id, turno_id, mensaje, inicio,
                                       ruta=self._ruta_de(usadas),
@@ -429,7 +499,7 @@ class ServicioChat:
         tope, consulta = db.extraer_precio_max(mensaje)
         productos = db.buscar_productos(consulta, limite=10, precio_max=tope,
                                         exigir_consulta=True)
-        texto_calculado = self._demo_comparar_o_recomendar(mensaje, productos, tope)
+        texto_calculado = self._demo_cotizar_envio(mensaje, productos) or             self._demo_comparar_o_recomendar(mensaje, productos, tope)
         saludo = bool(RE_SALUDO.match(mensaje)
                       or (RE_SALUDO_INICIAL.match(mensaje) and len(mensaje.split()) <= 5))
         if saludo and not productos:
@@ -459,6 +529,25 @@ class ServicioChat:
                                   herramientas=usadas, pedidos=pedidos, pagos=pagos,
                                   modo="demo", modelo="—", tokens=tokens, aviso=aviso,
                                   clasificacion=decision.to_dict())
+
+    @staticmethod
+    def _demo_cotizar_envio(mensaje: str, productos: list[dict[str, Any]]) -> str:
+        """Sin modelo, «lavadora a San Borja, cuarto piso sin ascensor» se cotiza con la tarifa."""
+        distrito = envio.mencionado(envio._norm(mensaje))
+        if not distrito or not productos:
+            return ""
+        niveles = None
+        if RE_ASCENSOR.search(mensaje):
+            niveles = 0
+        else:
+            piso = RE_PISO.search(mensaje)
+            if piso:
+                orden = (piso.group(1) or piso.group(3) or "").lower()
+                numero = int(piso.group(2)) if piso.group(2) else ORDINALES.get(orden)
+                if numero:
+                    niveles = max(0, numero - 1)             # piso 1 = nivel de calle: del 1.º al 4.º son 3
+        r = envio.cotizar(distrito[0], [productos[0]["codigo"]], niveles)
+        return f"Para {productos[0]['nombre']}: {envio.texto_cotizacion(r)}"
 
     @staticmethod
     def _demo_comparar_o_recomendar(mensaje: str, productos: list[dict[str, Any]],

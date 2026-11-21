@@ -161,3 +161,37 @@ def test_extraer_precio_maximo_del_texto():
     assert db.extraer_precio_max("lavadoras de menos de 400") == (400.0, "lavadoras de")
     assert db.extraer_precio_max("quiero una nevera")[0] is None
     assert db.extraer_precio_max("hasta $1,500 en aires")[0] == 1500.0
+
+
+def test_una_base_anterior_a_la_politica_de_envio_se_migra_sin_perder_pedidos(tmp_path, monkeypatch):
+    """Agregar es_pesado no debe borrar los pedidos de una base existente (solo rellena la clasificación)."""
+    import sqlite3
+    ruta = tmp_path / "anterior.db"
+    monkeypatch.setattr(db, "RUTA_DB", ruta)
+    db.inicializar()
+    p = db.reservar_pedido("ana", "LAV-2903304", 1)
+    con = sqlite3.connect(ruta)                    # simula la base anterior: sin columnas de envío
+    con.executescript("alter table productos drop column es_pesado; alter table productos drop column es_pesado_origen; alter table productos drop column garantia_meses;")
+    con.close()
+    db.inicializar()
+    assert db.consultar_pedido(p["pedido_id"])["estado"] == "reservado"          # el pedido sigue ahí
+    assert db.obtener_producto("LAV-2903304")["es_pesado"] is True               # y ya está clasificado
+    assert db.obtener_producto("LVJ-2650980")["es_pesado"] is None               # pendiente: NULL, no False
+    assert db.obtener_producto("TEF-2912641")["es_pesado"] is False
+
+
+def test_es_pesado_distingue_pesado_ligero_y_pendiente(entorno):
+    assert db.obtener_producto("FRI-2906551")["es_pesado"] is True
+    assert db.obtener_producto("LUZ-2770686")["es_pesado"] is False
+    assert db.obtener_producto("AIR-2901151")["es_pesado"] is None
+
+
+def test_la_ficha_trae_la_garantia_que_declara_el_proveedor(entorno):
+    assert db.obtener_producto("LAV-2903304", detalle=True)["garantia_proveedor_meses"] == 24
+    assert db.obtener_producto("LVJ-2650980", detalle=True)["garantia_proveedor_meses"] == 24
+    assert db.obtener_producto("AIR-2901151", detalle=True)["garantia_proveedor_meses"] is None   # no figura en su ficha
+
+
+def test_cada_producto_declara_su_moneda_para_no_confundirla_con_los_soles_del_envio(entorno):
+    assert db.obtener_producto("LAV-2903304")["moneda"] == "USD"
+    assert all(p["moneda"] == "USD" for p in db.buscar_productos(limite=20))

@@ -1,0 +1,29 @@
+{
+  "_fuente": "politicas_tienda_electrodomesticos_2.pdf (páginas 1 a 3). Montos propuestos para una tienda ficticia; distritos según INEI.",
+  "moneda": "PEN",
+  "simbolo": "S/",
+  "origen_despacho": "San Isidro, Lima",
+  "cobertura": "43 distritos de la provincia de Lima. Callao y otras provincias quedan fuera de cobertura.",
+  "manejo_por_equipo_pesado": 20,
+  "por_nivel_de_escalera_por_equipo_pesado": 10,
+  "max_niveles_cotizables": 3,
+  "peso_minimo_pesado_kg": 25,
+  "categorias_siempre_pesadas": ["refrigeradoras", "lavadoras", "lavasecas", "secadoras de ropa", "congeladoras", "cocinas de pie"],
+  "plazo_entrega": "2 a 4 días hábiles",
+  "tramos": [
+    {"base": 10, "distritos": ["San Isidro"]},
+    {"base": 15, "distritos": ["Jesús María", "Lince", "Magdalena del Mar", "Miraflores", "San Borja", "Surquillo"]},
+    {"base": 20, "distritos": ["Barranco", "Breña", "La Victoria", "Lima (Cercado de Lima)", "Pueblo Libre", "San Luis", "San Miguel", "Santiago de Surco"]},
+    {"base": 25, "distritos": ["Chorrillos", "El Agustino", "La Molina", "Rímac", "Santa Anita"]},
+    {"base": 30, "distritos": ["Ate", "Independencia", "Los Olivos", "San Juan de Lurigancho", "San Juan de Miraflores", "San Martín de Porres", "Villa El Salvador", "Villa María del Triunfo"]},
+    {"base": 40, "distritos": ["Carabayllo", "Chaclacayo", "Cieneguilla", "Comas", "Lurigancho (Chosica)", "Lurín", "Pachacámac", "Puente Piedra"]},
+    {"base": 55, "distritos": ["Ancón", "Pucusana", "Punta Hermosa", "Punta Negra", "San Bartolo", "Santa María del Mar", "Santa Rosa"]}
+  ],
+  "alias": {
+    "surco": "Santiago de Surco", "sjl": "San Juan de Lurigancho", "sjm": "San Juan de Miraflores",
+    "smp": "San Martín de Porres", "ves": "Villa El Salvador", "vmt": "Villa María del Triunfo",
+    "chosica": "Lurigancho (Chosica)", "lurigancho": "Lurigancho (Chosica)",
+    "cercado": "Lima (Cercado de Lima)", "cercado de lima": "Lima (Cercado de Lima)", "lima": "Lima (Cercado de Lima)",
+    "magdalena": "Magdalena del Mar", "santa maria": "Santa María del Mar"
+  }
+}

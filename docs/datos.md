@@ -9,16 +9,19 @@ Este documento alimenta la diapositiva de **Datos** y deja por escrito las decis
 | Especificaciones técnicas | 50 fichas PDF de la base oficial **EPREL** (etiquetado energético de la UE) | Real, público |
 | Marca, modelo y precio | `Resumen_Productos.xlsx` (hoja `Catalogo_EPREL`), del equipo | Del equipo (45 productos) |
 | Precio de 5 televisores | `ingesta/precios_complementarios.json` | **Estimado** por el equipo |
-| Marco de garantía y desistimiento | Portal Your Europe (`fuentes_publicas/yourEurope_garantias.txt`) | Real, público |
+| Políticas de compra y posventa | `pdfs/politicas_tienda_electrodomesticos_2.pdf` (Lima, en soles), aportado por el equipo | **Del equipo** (tienda ficticia) |
+| Tarifas de envío por distrito | `data/tarifas_envio.json`, copiadas del PDF (43 distritos, 7 tarifas) | Del equipo; una prueba las compara con el PDF |
+| Garantía por modelo | La que declara cada ficha EPREL (35 de 50 modelos) | Real, público |
 | Stock | Generado con semilla fija (2026) | **Sintético** |
-| Políticas de la tienda (envío, pagos, devoluciones…) y FAQs | `ingesta/politicas.py` | **Propias del proyecto** |
+| FAQs (17) y 2 guías (etiqueta energética y compra) | `ingesta/politicas.py`; las FAQs salen del PDF de la tienda | Propias del proyecto |
+| Clasificación pesado/ligero de cada producto | Regla del PDF (categorías siempre pesadas); peso pendiente para 15 modelos | Mixto |
 
 ## 2. Volumen
 
 - **50 productos**, 10 categorías, 5 modelos por categoría: lavadora, lavasecadora, lavavajillas, frigorífico,
   aire acondicionado, calentador de agua, televisor, tableta, teléfono y bombilla.
 - Precios entre 3,99 y 2.890 USD. 45 vienen del Excel y 5 son estimados.
-- 6 documentos PDF de políticas y guías (19 fragmentos para el RAG) y 12 FAQs con 11 a 17 variaciones cada una.
+- 3 documentos PDF para el RAG (política de la tienda y 2 guías; 32 fragmentos) y 17 FAQs con 8 a 16 variaciones cada una.
 
 ## 3. Por qué hizo falta limpiar
 
@@ -42,10 +45,11 @@ partido por guiones y saltos de línea. Problemas reales encontrados y cómo se 
 que cada `ficha_pdf` exista, que haya clase energética y que no falten los campos obligatorios de cada
 categoría. Falla con código 1 si algo está roto.
 
-Resultado actual: **0 errores y 7 avisos**, que son datos reales de las fichas, no fallos del proceso:
+Resultado actual: **0 errores y 8 avisos**, que son datos reales o pendientes, no fallos del proceso:
 
 - 5 avisos de precio estimado (las televisiones).
 - 2 avisos de dimensiones: las lavadoras KOMFOTTEU declaran en su ficha alto 50 cm y fondo 85 cm.
+- 1 aviso: 15 productos con `es_pesado` pendiente (lavavajillas, aires y calentadores): su peso embalado no está en la ficha EPREL.
 
 Excepción documentada: el aire acondicionado portátil **LIFEZEAL NX99976LM-JSIT** no declara SEER ni clase
 energética en su ficha; el validador lo permite solo para ese producto y el bot lo reporta como "sin dato".
@@ -57,11 +61,13 @@ y los rangos de las reglas.
 
 ## 5. Decisiones abiertas (confirmar con el equipo)
 
-1. **Moneda**: USD (columna del Excel) o EUR (las fichas son europeas).
+1. **Moneda**: el catálogo está en USD (columna del Excel) pero la política de la tienda cobra el envío en **soles (S/)**. El bot las mantiene separadas y no las convierte. Conviene decidir una sola moneda (la política sugiere soles).
 2. **Precios de las 5 televisiones**: 119, 129, 139, 329 y 189 USD son una estimación orientativa.
 3. **Tabletas, teléfonos y bombillas**: se mantienen como "hogar y tecnología" aunque no sean electrodomésticos
    clásicos.
-4. **Fichas EPREL en el RAG**: no se indexan. Sus tablas salen desordenadas del PDF; la herramienta
+4. **Peso de los equipos**: la política clasifica como pesado todo lo de 25 kg o más, y el peso embalado no figura en las fichas EPREL. Hasta que se cargue, 15 modelos (lavavajillas, aires acondicionados, calentadores) quedan con `es_pesado = NULL` y no se les cotiza el envío (la política prevé justamente ese caso). Los televisores se marcaron ligeros por estimación.
+5. **Lo que el PDF no dice**: medios de contacto de Atención al Cliente, horarios, facturación y medios de pago. El bot lo reconoce; si se completan en el PDF, hay que regenerar las FAQs.
+6. **Fichas EPREL en el RAG**: no se indexan. Sus tablas salen desordenadas del PDF; la herramienta
    `ficha_producto` da los mismos datos con exactitud. El RAG se reserva para políticas y guías.
 
 ## 6. Qué no se pudo conseguir

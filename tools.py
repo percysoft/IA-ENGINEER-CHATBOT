@@ -13,6 +13,7 @@ from typing import Any, Callable
 
 import comparador
 import db
+import envio
 import rag_service
 
 ESQUEMAS: list[dict[str, Any]] = [
@@ -113,6 +114,40 @@ ESQUEMAS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "cotizar_envio",
+        "description": "Cotiza el costo de ENVÍO (en soles, S/) a un distrito de Lima según la política de la "
+                       "tienda: base del distrito + S/ 20 por cada equipo pesado + S/ 10 por cada nivel de "
+                       "escalera y equipo pesado (hasta 3 niveles). Necesita los modelos (códigos) y el distrito. "
+                       "Si hay un equipo pesado y no sabes el acceso, la herramienta te devuelve la pregunta que "
+                       "debes hacer al cliente. El precio de los productos NO está incluido. No calcules el envío "
+                       "de memoria: usa esta herramienta.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "distrito": {"type": "string", "description": "Ej. San Borja, Surco, SJL, Miraflores"},
+                "productos": {"type": "array", "minItems": 1,
+                              "items": {"type": "object",
+                                        "properties": {"codigo": {"type": "string", "description": "Ej. LAV-2903304"},
+                                                       "cantidad": {"type": "integer", "minimum": 1}},
+                                        "required": ["codigo"]}},
+                "niveles_por_escalera": {"type": "integer", "minimum": 0,
+                                         "description": "Niveles que se suben A PIE con cada equipo: 0 si se entrega en "
+                                                        "el ingreso o hay ascensor apto. Del piso 1 al piso 4 son 3 "
+                                                        "niveles; piso 3 sin ascensor = 2. Omítelo si no lo sabes."},
+                "no_pasa_por_el_acceso": {"type": "boolean",
+                                          "description": "true si el cliente dice que el equipo no pasa por el acceso"},
+            },
+            "required": ["distrito", "productos"],
+        },
+    },
+    {
+        "name": "mis_pedidos",
+        "description": "Lista TODOS los pedidos del cliente actual (id, producto, total y estado: "
+                       "reservado, pagado o cancelado). Úsala cuando diga «mi pedido», «págala» o "
+                       "«cancélalo» sin dar el id, y no lo recuerdes de la conversación: consúltalo aquí.",
+        "parameters": {"type": "object", "properties": {}},
+    },
+    {
         "name": "consultar_pedido",
         "description": "Devuelve el estado, el total y el detalle de un pedido por su id.",
         "parameters": {
@@ -205,6 +240,22 @@ class Herramientas:
         except db.ErrorPedido as exc:
             return {"error": str(exc)}
 
+    def _cotizar_envio(self, distrito: str = "", productos: list[Any] | None = None,
+                       niveles_por_escalera: int | None = None, no_pasa_por_el_acceso: bool = False,
+                       **_: Any) -> dict[str, Any]:
+        return envio.cotizar(distrito, productos or [], niveles_por_escalera, bool(no_pasa_por_el_acceso))
+
+    def _mis_pedidos(self, usuario_id: str, **_: Any) -> dict[str, Any]:
+        """Pedidos del cliente de la sesión (el usuario lo fija la sesión, no el modelo)."""
+        pedidos = db.pedidos_de(usuario_id)
+        return {
+            "total": len(pedidos),
+            "pendiente_de_pago": round(sum(p["total"] for p in pedidos if p["estado"] == "reservado"), 2),
+            "pagado": round(sum(p["total"] for p in pedidos if p["estado"] == "pagado"), 2),
+            "pedidos": pedidos[:10],
+            **({} if pedidos else {"aviso": "Este cliente todavía no tiene pedidos."}),
+        }
+
     def _consultar_pedido(self, pedido_id: str = "", **_: Any) -> dict[str, Any]:
         pedido = db.consultar_pedido(pedido_id)
         return pedido or {"error": f"No existe el pedido {pedido_id!r}."}
@@ -249,6 +300,8 @@ class Herramientas:
             "recomendar_productos": self._recomendar_productos,
             "consultar_stock": self._consultar_stock,
             "reservar_pedido": self._reservar_pedido,
+            "cotizar_envio": self._cotizar_envio,
+            "mis_pedidos": self._mis_pedidos,
             "consultar_pedido": self._consultar_pedido,
             "cancelar_pedido": self._cancelar_pedido,
             "cobrar_pedido": self._cobrar_pedido,

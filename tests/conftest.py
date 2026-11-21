@@ -17,6 +17,18 @@ sys.path.insert(0, str(BASE))
 from router_llm import RespuestaLLM, SinProveedores  # noqa: E402
 
 
+@pytest.fixture(autouse=True)
+def sin_modelo_real(monkeypatch):
+    """Las pruebas NUNCA llaman a un proveedor real, aunque exista un .env con una clave.
+
+    `config` carga el `.env` al importarse; aquí se vacían las variables del modelo para que
+    un `ServicioChat()` sin router falso quede en modo demo, sin red ni costo.
+    """
+    for nombre in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "LLM_FALLBACKS",
+                   *(f"LLM_{i}_{c}" for i in range(2, 10) for c in ("BASE_URL", "API_KEY", "MODEL"))):
+        monkeypatch.setenv(nombre, "")
+
+
 class RouterFalso:
     """Devuelve las respuestas en orden y registra lo que recibió."""
 

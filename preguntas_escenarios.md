@@ -15,13 +15,30 @@ o `directa`). Cada ruta se puede ver en el panel de logs de la derecha.
 
 | Pregunta | Ruta | Qué mirar |
 |---|---|---|
-| `¿cuánto cuesta el envío?` | `faq` · FAQ-002 | menciona $300 y $15; no se llama al modelo |
-| `¿cuánto dura la garantía?` | `faq` · FAQ-003 | 2 años |
+| `¿cuánto cuesta el envío?` | `faq` · FAQ-002 | tarifa por distrito, de S/ 10 a S/ 55; no se llama al modelo |
+| `¿cuánto dura la garantía?` | `faq` · FAQ-003 | remite a la ficha o certificado del modelo exacto |
+| `¿puedo devolver un producto si cambié de opinión?` | `faq` · FAQ-004 | 7 días calendario; caja abierta aceptada si no está usado |
+| `¿cuándo llegará mi pedido?` | `faq` · FAQ-013 | 2 a 4 días hábiles |
+| `¿cuánto cuesta devolver una compra por cambio de opinión?` | `faq` · FAQ-015 | S/ 20 de recojo por visita |
+| `¿cómo presento una queja o un reclamo?` | `faq` · FAQ-011 | Libro de Reclamaciones, 15 días hábiles, Indecopi |
 | `¿cuáles son los métodos de pago disponibles?` | `faq` · FAQ-001 | tarjeta, efectivo, transferencia |
-| `¿puedo devolver un producto o desistir de mi compra?` | `faq` · FAQ-004 | 14 días (la palabra "compra" **no** es una orden) |
 
-Una pregunta de política con otras palabras (`¿cuándo me devuelven la plata?`) puede pasar al modelo con la FAQ
-correcta como contexto: es intencionado, el umbral es prudente.
+Una pregunta de política con otras palabras puede pasar al modelo con la FAQ correcta como contexto: es
+intencionado, el clasificador prefiere no responder directo antes que responder mal. Preguntar por **factura**,
+**boleta** o **horarios** no tiene respuesta en el PDF: debe ir al modelo, que dice que no tiene ese dato.
+
+## 1b. Cotizar un envío (ejemplos del PDF)
+
+| Mensaje | Ruta | Resultado esperado |
+|---|---|---|
+| `lavadora Signature a San Borja con ascensor` | `herramientas` | **S/ 35** = S/ 15 de base + S/ 20 de manejo |
+| `lavadora Signature a San Borja, cuarto piso sin ascensor` | `herramientas` | **S/ 65** = 15 + 20 + 3 niveles × S/ 10 |
+| `refrigerador y lavadora a Surco, tercer piso sin ascensor` | `herramientas` | **S/ 100** = 20 + 2 × 20 + 2 niveles × 2 equipos × 10 |
+| `un teléfono a Miraflores` | `herramientas` | **S/ 15**: producto ligero, no pregunta por el edificio |
+| `lavadora Signature a San Borja` (sin decir el acceso) | `herramientas` | pregunta «¿Cuántos pisos hay que subir por escalera con el equipo?» |
+| `lavadora a Miraflores, quinto piso sin ascensor` | `herramientas` | 4 niveles: la tienda cotiza previamente, **no da precio** |
+| `lavavajillas Siemens a Miraflores` | `herramientas` | peso pendiente de verificar: **no cotiza** y lo explica |
+| `lavadora a Callao` | `herramientas` | fuera de cobertura |
 
 ## 2. Cortesía
 
@@ -67,8 +84,8 @@ correcta como contexto: es intencionado, el umbral es prudente.
 | Pregunta | Ruta | Qué mirar |
 |---|---|---|
 | `¿qué significa la clase de centrifugado?` | `rag` | `rag.recuperado` con la *Guía de etiqueta energética* |
-| `¿el software del televisor entra en la garantía?` | `rag` | *Política de garantía* |
-| `¿qué pasa si el transportista pierde mi pedido?` | `rag` | *Política de envíos*: el vendedor responde |
+| `¿qué hago si mi pedido llegó golpeado?` | `rag` | política de fallas: recojo sin costo |
+| `¿cuánto dura la garantía de la Neff S197EC807E?` | `herramientas` | `ficha_producto`: la ficha declara 24 meses |
 
 ## 7. Seguridad y fuera de alcance
 

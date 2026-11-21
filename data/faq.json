@@ -17,6 +17,7 @@
     "interes",
     "envio",
     "entrega",
+    "despacho",
     "domicilio",
     "pedido",
     "garantia",
@@ -26,10 +27,11 @@
     "soporte",
     "repar",
     "instal",
-    "factura",
-    "comprobante",
     "reclam",
-    "desist",
+    "queja",
+    "indecopi",
+    "recojo",
+    "cambio de opinion",
     "fraude",
     "abogado",
     "demanda"
@@ -58,39 +60,36 @@
         "¿puedo pagar cuando me lo traigan?",
         "¿aceptan visa?"
       ],
-      "respuesta": "Aceptamos tarjeta de crédito o débito, efectivo contra entrega y transferencia bancaria. Los precios están en dólares estadounidenses (USD). No ofrecemos financiamiento en cuotas. Los datos de tu tarjeta nunca se guardan: si los escribes en el chat, se enmascaran."
+      "respuesta": "Puedes pagar con tarjeta de crédito o débito, efectivo o transferencia. Los precios del catálogo están en dólares (USD). Los datos de tu tarjeta nunca se guardan: si los escribes en el chat, se enmascaran. Sobre pagos en cuotas no tengo información en las políticas."
     },
     {
       "id": "FAQ-002",
       "categoria": "envios",
       "critico": true,
-      "pregunta": "¿Hacen envíos a domicilio y cuánto cuesta?",
+      "pregunta": "¿Cuánto cuesta el envío?",
       "variaciones": [
+        "¿hacen envíos a domicilio?",
         "¿entregan a domicilio?",
         "¿tienen delivery?",
         "envío a casa",
-        "¿cómo es la entrega?",
-        "¿cuánto cuesta el envío?",
-        "¿en cuánto tiempo llega mi pedido?",
-        "¿el envío es gratis?",
         "política de envíos",
-        "¿cuánto demora la entrega?",
-        "¿cuántos días tarda en llegar?",
         "¿hay costo de envío?",
-        "plazo de entrega",
+        "¿el envío es gratis?",
+        "¿cuánto cuesta el flete?",
+        "¿cuánto cobran por enviar a mi casa?",
         "¿cuánto cobran por llevarlo a mi casa?",
-        "¿hacen envíos a todo el país?",
-        "¿cuántos días tarda mi compra en llegar a casa?",
-        "tiempo de entrega de mi compra",
-        "¿el flete es gratuito?"
+        "¿el flete es gratuito?",
+        "tarifas de envío por distrito",
+        "¿cuánto cuesta enviar a mi distrito?",
+        "¿hacen envíos?"
       ],
-      "respuesta": "Sí, entregamos a domicilio. El envío es gratis en compras desde $300; por debajo cuesta $15. El plazo es de 2 a 5 días hábiles para productos pequeños (teléfonos, tabletas, bombillas) y de 3 a 7 días hábiles para grandes electrodomésticos. La entrega llega hasta la puerta: no incluye la instalación."
+      "respuesta": "El envío se cobra por distrito: la base va de S/ 10 a S/ 55 y se paga una vez por pedido y dirección. Cada equipo pesado suma S/ 20 de manejo y S/ 10 por cada nivel que se suba por escalera (hasta 3 niveles); los productos ligeros pagan solo la base. Dime el modelo y tu distrito y te cotizo."
     },
     {
       "id": "FAQ-003",
       "categoria": "garantia",
       "critico": true,
-      "pregunta": "¿Cuánto dura la garantía de los productos?",
+      "pregunta": "¿Cuánto dura la garantía de un producto?",
       "variaciones": [
         "¿qué garantía tienen?",
         "¿los productos tienen garantía?",
@@ -98,7 +97,6 @@
         "¿cuánto dura la garantía?",
         "¿qué cubre la garantía?",
         "si se daña, ¿tiene garantía?",
-        "garantía legal",
         "¿quién responde si falla un producto?",
         "política de garantía",
         "¿cuál es la garantía de un electrodoméstico?",
@@ -106,13 +104,13 @@
         "¿qué tiempo de garantía ofrecen?",
         "¿incluyen garantía los electrodomésticos?"
       ],
-      "respuesta": "Todos los productos tienen una garantía legal de 2 años desde el día en que los recibes. Si fallan por un defecto, los reparamos o sustituimos sin costo; si no es posible, te damos una rebaja o el reembolso. El software incluido también está cubierto. La garantía comercial del fabricante, si existe, se suma a la legal y no la sustituye. Guarda tu comprobante de compra."
+      "respuesta": "La duración y las condiciones de la garantía se consultan en la ficha o el certificado del modelo exacto: dime el modelo y te muestro lo que declara su ficha. Si el dato no figura, Atención al Cliente lo verifica con el proveedor. Puedes reportar una falla aunque la ficha no indique un plazo."
     },
     {
       "id": "FAQ-004",
       "categoria": "devoluciones",
       "critico": true,
-      "pregunta": "¿Puedo devolver un producto o desistir de mi compra?",
+      "pregunta": "¿Puedo devolver un producto si cambié de opinión?",
       "variaciones": [
         "¿aceptan devoluciones?",
         "quiero devolver un producto",
@@ -120,7 +118,6 @@
         "¿cuántos días tengo para devolver?",
         "me arrepentí de la compra",
         "¿puedo cancelar mi compra después de recibirla?",
-        "derecho de desistimiento",
         "¿cómo devuelvo mi pedido?",
         "no me gustó el producto, ¿puedo devolverlo?",
         "¿hay devolución si ya lo abrí?",
@@ -128,9 +125,11 @@
         "¿cómo hago una devolución?",
         "quiero devolverlo, ¿es posible?",
         "¿cuál es el plazo para devolver?",
-        "me arrepentí, ¿puedo cancelar la compra?"
+        "me arrepentí, ¿puedo cancelar la compra?",
+        "¿puedo devolver si elegí mal?",
+        "¿y si el equipo no entra en mi cocina?"
       ],
-      "respuesta": "Tienes 14 días naturales desde que recibes el producto para desistir de la compra, sin dar explicaciones. Avísanos antes a contacto@electrohogar.example con tu número de pedido. Debe devolverse completo y en su embalaje original. El envío de la devolución corre por tu cuenta, salvo que el producto sea defectuoso o no sea el que pediste."
+      "respuesta": "Sí: tienes 7 días calendario desde la entrega (el día siguiente a la entrega cuenta como día 1). Aceptamos la caja abierta para revisar el equipo, siempre que esté sin uso, sin instalar y con embalaje original, manuales y accesorios completos. Contacta a Atención al Cliente con tu número de pedido o comprobante."
     },
     {
       "id": "FAQ-005",
@@ -150,13 +149,13 @@
         "¿en cuánto tiempo me reembolsan el dinero?",
         "¿cuánto tarda en volver mi dinero?"
       ],
-      "respuesta": "Reembolsamos en un máximo de 14 días desde que recibimos el producto devuelto, por el mismo medio de pago que usaste. Si lo usaste más de lo necesario para probarlo, podemos descontar la pérdida de valor."
+      "respuesta": "Una vez aprobada la devolución o aceptada la cancelación, emitimos el reembolso al medio de pago original en un máximo de 5 días hábiles. La fecha en que se refleja el abono depende de la entidad de pago."
     },
     {
       "id": "FAQ-006",
       "categoria": "tienda",
       "critico": false,
-      "pregunta": "¿Cuál es el horario de atención y cómo los contacto?",
+      "pregunta": "¿Cómo contacto a Atención al Cliente y cuál es su horario?",
       "variaciones": [
         "¿a qué hora atienden?",
         "horario de atención",
@@ -172,7 +171,7 @@
         "¿atienden los fines de semana?",
         "¿cuál es su número de contacto?"
       ],
-      "respuesta": "Atendemos de lunes a sábado, de 9:00 a 18:00. Escríbenos a contacto@electrohogar.example. Por este chat puedo ayudarte con productos, pedidos y dudas frecuentes en cualquier momento."
+      "respuesta": "Para devoluciones, recojos, fallas o cambios, contacta a Atención al Cliente con tu número de pedido o comprobante. Los canales y horarios de atención los publica la tienda: yo no tengo ese dato en las políticas y prefiero no inventarlo."
     },
     {
       "id": "FAQ-007",
@@ -193,13 +192,13 @@
         "¿hacen la instalación en mi casa?",
         "¿quién conecta la lavadora?"
       ],
-      "respuesta": "La entrega llega hasta la puerta y no incluye instalación. La instalación de aires acondicionados y calentadores de agua debe hacerla un técnico habilitado: podemos coordinarla y te informamos el costo antes de que confirmes. Las lavadoras y lavavajillas requieren conexión correcta a agua y desagüe."
+      "respuesta": "La entrega no incluye instalación: se contrata por separado. Indica el modelo y el distrito para que la tienda confirme la disponibilidad de un técnico y el precio; el servicio se agenda después de que aceptes la cotización."
     },
     {
       "id": "FAQ-008",
       "categoria": "servicio_tecnico",
       "critico": true,
-      "pregunta": "Mi producto falla, ¿qué hago? ¿Tienen servicio técnico?",
+      "pregunta": "Mi producto llegó dañado, equivocado o falla, ¿qué hago?",
       "variaciones": [
         "mi lavadora no funciona",
         "mi producto llegó dañado",
@@ -207,16 +206,18 @@
         "¿tienen servicio técnico?",
         "necesito reparar mi electrodoméstico",
         "el aparato dejó de funcionar",
-        "¿cómo hago un reclamo de garantía?",
+        "¿cómo reporto una falla?",
         "llegó roto",
         "¿hay repuestos?",
         "tengo un problema con mi compra",
         "mi frigorífico dejó de enfriar",
         "el aparato hace un ruido extraño",
         "se rompió a los pocos días",
-        "¿a dónde reclamo si algo falla?"
+        "¿a quién aviso si algo falla?",
+        "me llegó el modelo equivocado",
+        "llegó incompleto"
       ],
-      "respuesta": "Escríbenos a contacto@electrohogar.example con tu número de pedido, una descripción del fallo y, si puedes, fotos o un video. Dentro de la garantía legal reparamos o sustituimos sin costo. Si llegó dañado, anótalo al recibirlo. La disponibilidad de repuestos y de actualizaciones de software está en la ficha técnica de cada modelo."
+      "respuesta": "Contacta a Atención al Cliente con tu número de pedido o comprobante y cuenta lo ocurrido (una foto ayuda). Si llegó dañado, incompleto o equivocado, la tienda coordina el recojo sin costo y completa el pedido, reemplaza el equipo o reembolsa lo que corresponda. Si deja de funcionar con el uso, repórtalo aunque hayan pasado los 7 días o ya no tengas la caja: se evalúa sin costo."
     },
     {
       "id": "FAQ-009",
@@ -254,29 +255,31 @@
         "¿cómo hago seguimiento de mi compra?",
         "¿cómo veo mi pedido?",
         "quiero cancelar mi pedido",
-        "¿cómo está mi compra?"
+        "¿cómo está mi compra?",
+        "¿puedo cancelar antes de la entrega?",
+        "¿y si ya salió a reparto?"
       ],
-      "respuesta": "Dime el número de tu pedido (formato PED-XXXXXXXX) y te muestro su estado. También puedo cancelarlo mientras siga reservado; si ya fue pagado, escríbenos a contacto@electrohogar.example."
+      "respuesta": "Dime el número de tu pedido (formato PED-XXXXXXXX) y te muestro su estado. Si aún no despachamos el pedido, puedes cancelarlo sin costo y reembolsamos todo lo pagado; si ya salió a reparto, contacta a Atención al Cliente para coordinar el retorno bajo la política de cambio de opinión."
     },
     {
       "id": "FAQ-011",
-      "categoria": "facturacion",
+      "categoria": "reclamos",
       "critico": true,
-      "pregunta": "¿Emiten factura o comprobante de compra?",
+      "pregunta": "¿Cómo presento una queja o un reclamo?",
       "variaciones": [
-        "¿me dan factura?",
-        "necesito factura",
-        "¿emiten comprobante?",
-        "comprobante de pago",
-        "¿cómo pido mi factura?",
-        "factura con mis datos fiscales",
-        "boleta de compra",
-        "¿envían la factura por correo?",
-        "¿dan factura?",
-        "necesito un comprobante",
-        "¿emiten facturas a nombre de empresa?"
+        "¿cómo presento una queja?",
+        "¿cómo presento un reclamo?",
+        "libro de reclamaciones",
+        "¿dónde está el libro de reclamaciones?",
+        "quiero poner una queja",
+        "tengo un reclamo",
+        "¿cuál es la diferencia entre queja y reclamo?",
+        "¿en cuánto tiempo responden un reclamo?",
+        "¿puedo acudir al Indecopi?",
+        "me trataron mal, ¿puedo quejarme?",
+        "¿me ayudas a redactar mi reclamo?"
       ],
-      "respuesta": "Con cada compra emitimos un comprobante digital que enviamos por correo. Si necesitas factura con datos fiscales, escribe a contacto@electrohogar.example con tu número de pedido."
+      "respuesta": "Abre el Libro de Reclamaciones de la tienda, elige queja (disconformidad con la atención) o reclamo (sobre el producto o el servicio), cuenta qué pasó y qué solicitas; es gratuito y debes guardar la constancia. La tienda responde por escrito en un máximo de 15 días hábiles improrrogables; si no te satisface o vence el plazo, puedes acudir al Indecopi. Si me cuentas lo sucedido, te ayudo a redactar el texto, pero el registro se completa al enviar el formulario."
     },
     {
       "id": "FAQ-012",
@@ -294,9 +297,99 @@
         "¿se cobra de verdad?",
         "¿las fichas técnicas son de verdad?",
         "¿esto es una tienda real?",
-        "¿puedo hacer una compra real aquí?"
+        "¿puedo hacer una compra real aquí?",
+        "¿las tarifas de envío son reales?"
       ],
-      "respuesta": "Las especificaciones salen de las fichas oficiales de etiquetado energético de la UE (base de datos EPREL). ElectroHogar es una tienda de demostración creada para un proyecto académico: no se realizan cobros ni envíos reales. Los precios y el stock son de demostración."
+      "respuesta": "Las especificaciones salen de las fichas oficiales de etiquetado energético de la UE (base de datos EPREL). ElectroHogar es una tienda de demostración creada para un proyecto académico: no se realizan cobros ni envíos reales. Los precios y el stock son de demostración, y las tarifas de envío y recojo (en soles) son montos propuestos para esta tienda ficticia."
+    },
+    {
+      "id": "FAQ-013",
+      "categoria": "entrega",
+      "critico": true,
+      "pregunta": "¿Cuándo llegará mi pedido?",
+      "variaciones": [
+        "¿en cuánto tiempo llega mi pedido?",
+        "¿cuánto demora la entrega?",
+        "¿cuántos días tarda en llegar?",
+        "plazo de entrega",
+        "tiempo de entrega de mi compra",
+        "¿cuántos días tarda mi compra en llegar a casa?",
+        "¿en cuántos días me llega lo que compre?",
+        "¿cuándo me entregan?",
+        "¿cuántos días hábiles demora el envío?",
+        "¿cuándo recibo mi pedido?"
+      ],
+      "respuesta": "Entregamos en 2 a 4 días hábiles. El primer día del plazo es el primer día hábil posterior a la confirmación del pago; contamos de lunes a viernes, excepto feriados, y la tienda confirma la fecha por el correo registrado en el pedido."
+    },
+    {
+      "id": "FAQ-014",
+      "categoria": "envios",
+      "critico": true,
+      "pregunta": "¿Qué es un equipo pesado y cuánto cuesta su manejo?",
+      "variaciones": [
+        "¿qué es un equipo pesado?",
+        "¿qué equipos se consideran pesados?",
+        "¿por qué cobran manejo?",
+        "¿cuánto cuesta el manejo de un equipo pesado?",
+        "recargo por equipo pesado",
+        "¿cuánto cobran por subir un equipo por escalera?",
+        "¿cuánto cuesta la subida por escaleras?",
+        "¿mi lavadora es un equipo pesado?",
+        "¿desde cuántos kilos es pesado?"
+      ],
+      "respuesta": "Siempre son pesadas las refrigeradoras, lavadoras, lavasecas, secadoras de ropa, congeladoras y cocinas de pie; las demás categorías, desde 25 kg de peso con caja y accesorios. Cada unidad pesada suma S/ 20 de manejo y S/ 10 por cada nivel de escalera (hasta 3). Si el peso de un modelo aún no está verificado, Atención al Cliente confirma el costo."
+    },
+    {
+      "id": "FAQ-015",
+      "categoria": "devoluciones",
+      "critico": true,
+      "pregunta": "¿Cuánto cuesta devolver una compra por cambio de opinión?",
+      "variaciones": [
+        "¿cuánto cuesta devolver una compra?",
+        "¿quién paga la devolución?",
+        "¿cuánto cobran por el recojo?",
+        "¿cuánto cuesta el recojo a domicilio?",
+        "¿me cobran por devolver?",
+        "¿quién paga el envío de la devolución?",
+        "costo de devolución por cambio de opinión",
+        "¿cuánto me cuesta devolver un equipo?"
+      ],
+      "respuesta": "Por cambio de opinión, el recojo a domicilio cuesta S/ 20 por visita. Se reembolsa el precio pagado por los productos devueltos; el envío original ya realizado queda a cargo del cliente. Si la tienda entregó el modelo equivocado o llegó dañado, el recojo no tiene costo."
+    },
+    {
+      "id": "FAQ-016",
+      "categoria": "devoluciones",
+      "critico": true,
+      "pregunta": "¿Puedo cambiar mi compra por otro modelo?",
+      "variaciones": [
+        "¿puedo cambiar por otro modelo?",
+        "prefiero otro modelo",
+        "¿puedo cambiar mi lavadora por otra?",
+        "quiero cambiar mi equipo por uno distinto",
+        "¿cómo cambio el producto por otro?",
+        "me equivoqué de modelo, ¿qué hago?",
+        "¿hacen cambios de producto?",
+        "¿puedo cambiar mi compra por otro modelo?"
+      ],
+      "respuesta": "Si recibiste lo que pediste y prefieres otro modelo, tramita primero la devolución por cambio de opinión y compra el nuevo modelo al precio vigente, según disponibilidad; en esa compra se aplica la tarifa de envío al domicilio elegido. Si la tienda entregó el modelo equivocado, se coordina el cambio correcto sin costo de recojo ni de nueva entrega."
+    },
+    {
+      "id": "FAQ-017",
+      "categoria": "envios",
+      "critico": true,
+      "pregunta": "¿A qué distritos reparten? ¿Llegan a Callao o provincias?",
+      "variaciones": [
+        "¿reparten a Callao?",
+        "¿envían a provincias?",
+        "¿hacen envíos a todo el país?",
+        "¿llegan a Arequipa?",
+        "¿qué distritos cubren?",
+        "¿cuál es la cobertura de reparto?",
+        "¿reparten en todo Lima?",
+        "¿hacen envíos fuera de Lima?",
+        "¿entregan en el Callao?"
+      ],
+      "respuesta": "Repartimos en los 43 distritos de la provincia de Lima, despachando desde San Isidro. Callao y otras provincias quedan fuera de cobertura."
     }
   ]
 }

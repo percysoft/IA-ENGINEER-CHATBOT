@@ -112,9 +112,9 @@ def test_herramienta_desconocida_no_rompe(servicio):
     assert "error" in resultado
 
 
-def test_los_esquemas_declaran_las_diez_herramientas():
+def test_los_esquemas_declaran_las_doce_herramientas():
     nombres = {e["name"] for e in tools.esquemas()}
-    assert nombres == {"buscar_productos", "ficha_producto", "comparar_productos", "recomendar_productos", "consultar_stock", "reservar_pedido",
+    assert nombres == {"buscar_productos", "ficha_producto", "comparar_productos", "recomendar_productos", "cotizar_envio", "mis_pedidos", "consultar_stock", "reservar_pedido",
                        "consultar_pedido", "cancelar_pedido", "cobrar_pedido",
                        "buscar_politica"}
 
@@ -130,3 +130,36 @@ def test_recomendar_productos_como_herramienta(servicio):
     r = servicio.herramientas.ejecutar(
         "recomendar_productos", {"categoria": "lavavajillas", "criterio": "ruido", "limite": 2}, "alumno")
     assert len(r["ranking"]) == 2 and r["metrica"] == "ruido"
+
+
+def test_mis_pedidos_lista_solo_los_del_cliente_de_la_sesion(servicio):
+    servicio.herramientas.ejecutar("reservar_pedido", {"codigo": "LAV-2903304", "cantidad": 1}, "ana")
+    servicio.herramientas.ejecutar("reservar_pedido", {"codigo": "FRI-2906551", "cantidad": 2}, "ana")
+    servicio.herramientas.ejecutar("reservar_pedido", {"codigo": "LAV-2903304", "cantidad": 1}, "beto")
+    r = servicio.herramientas.ejecutar("mis_pedidos", {}, "ana")
+    assert r["total"] == 2 and {p["usuario_id"] for p in r["pedidos"]} == {"ana"}
+    assert r["pendiente_de_pago"] == 349 + 2 * 139
+
+
+def test_mis_pedidos_distingue_pagados_y_avisa_si_no_hay(servicio):
+    p = servicio.herramientas.ejecutar("reservar_pedido", {"codigo": "LAV-2903304", "cantidad": 1}, "ana")
+    servicio.herramientas.ejecutar("cobrar_pedido", {"pedido_id": p["pedido_id"], "metodo": "tarjeta"}, "ana")
+    r = servicio.herramientas.ejecutar("mis_pedidos", {}, "ana")
+    assert r["pagado"] == 349 and r["pendiente_de_pago"] == 0 and r["pedidos"][0]["estado"] == "pagado"
+    assert "aviso" in servicio.herramientas.ejecutar("mis_pedidos", {}, "nadie")
+
+
+def test_cotizar_envio_como_herramienta(servicio):
+    r = servicio.herramientas.ejecutar("cotizar_envio", {
+        "distrito": "San Borja", "productos": [{"codigo": "LAV-2903304", "cantidad": 1}],
+        "niveles_por_escalera": 3}, "alumno")
+    assert r["estado"] == "cotizado" and r["total"] == 65
+
+
+def test_cotizar_envio_pide_el_dato_que_falta_en_lugar_de_inventarlo(servicio):
+    r = servicio.herramientas.ejecutar("cotizar_envio", {"distrito": "Surco", "productos": [{"codigo": "FRI-2906551"}]}, "alumno")
+    assert r["estado"] == "falta_dato" and "escalera" in r["pregunta"]
+
+
+def test_cotizar_envio_con_argumentos_incompletos_no_rompe(servicio):
+    assert servicio.herramientas.ejecutar("cotizar_envio", {}, "alumno")["estado"] == "error"

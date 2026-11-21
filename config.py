@@ -51,8 +51,8 @@ RAG_UMBRAL_TFIDF = _num("RAG_UMBRAL_TFIDF", 0.08)
 RAG_K_INICIAL = _ent("RAG_K_INICIAL", 8)      # cuántos se recuperan antes del MMR
 RAG_K_FINAL = _ent("RAG_K_FINAL", 3)          # cuántos llegan al prompt
 RAG_MMR_LAMBDA = _num("RAG_MMR_LAMBDA", 0.5)  # 1 = solo relevancia, 0 = solo novedad
-CHUNK_MAX_PALABRAS = _ent("CHUNK_MAX_PALABRAS", 150)
-CHUNK_OVERLAP_PALABRAS = _ent("CHUNK_OVERLAP_PALABRAS", 25)
+CHUNK_MAX_PALABRAS = _ent("CHUNK_MAX_PALABRAS", 110)
+CHUNK_OVERLAP_PALABRAS = _ent("CHUNK_OVERLAP_PALABRAS", 20)
 MODELO_EMBEDDINGS = os.getenv(
     "SENTENCE_TRANSFORMER_MODEL", "ibm-granite/granite-embedding-97m-multilingual-r2"
 )
@@ -60,7 +60,7 @@ MODELO_EMBEDDINGS = os.getenv(
 # -- conversación ------------------------------------------------------------
 MAX_MENSAJES = _ent("MAX_MENSAJES", 8)        # ventana de memoria por sesión
 MAX_SESIONES = _ent("MAX_SESIONES", 200)
-MAX_VUELTAS = _ent("MAX_VUELTAS", 3)          # rondas de herramienta por turno
+MAX_VUELTAS = _ent("MAX_VUELTAS", 5)          # rondas de herramienta por turno
 LIMITE_MENSAJE = _ent("LIMITE_MENSAJE", 2000)
 RETENCION_DIAS = _ent("DB_RETENCION_DIAS", 90)
 

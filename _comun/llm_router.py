@@ -460,6 +460,8 @@ class Router:
         self.max_intentos = max(1, int(max_intentos))
         self.historial: list[dict[str, Any]] = []
         self._capacidad: dict[str, str] = {}
+        # Endpoints cuyo modelo rechaza el parámetro `temperature` (modelos nuevos): se omite.
+        self._sin_temperatura: set[str] = set()
 
     def _log(self, mensaje: str) -> None:
         if self.verbose:
@@ -506,8 +508,8 @@ class Router:
             for modo in modos:
                 inicio = time.perf_counter()
                 try:
-                    resp = self._llamar(endpoint, familia, lista, tools_norm, json_schema,
-                                        temperature, max_tokens, nivel, modo)
+                    resp = self._llamar_adaptando(endpoint, familia, lista, tools_norm, json_schema,
+                                                  temperature, max_tokens, nivel, modo)
                 except _ErrorProveedor as exc:
                     intentos.append(f"{endpoint.nombre}/{modo}: {exc.categoria} ({exc})")
                     self._log(f"fallo {endpoint.nombre} modo {modo}: {exc.categoria}")
@@ -532,6 +534,25 @@ class Router:
             + "\n  - ".join(intentos or ["sin candidatos"]),
             intentos,
         )
+
+    def _llamar_adaptando(self, endpoint, familia, lista, tools_norm, json_schema,
+                          temperature, max_tokens, nivel, modo) -> RespuestaLLM:
+        """Llama al endpoint; si su modelo rechaza `temperature`, reintenta sin ella y lo recuerda.
+
+        Varios modelos recientes devuelven 400 («`temperature` is deprecated for this model»).
+        Se detecta una vez por endpoint y las llamadas siguientes ya no la envían.
+        """
+        temp = None if endpoint.nombre in self._sin_temperatura else temperature
+        try:
+            return self._llamar(endpoint, familia, lista, tools_norm, json_schema,
+                                temp, max_tokens, nivel, modo)
+        except _ErrorProveedor as exc:
+            if temp is not None and "temperature" in str(exc).lower():
+                self._sin_temperatura.add(endpoint.nombre)
+                self._log(f"{endpoint.nombre} rechaza `temperature`: se omite desde ahora")
+                return self._llamar(endpoint, familia, lista, tools_norm, json_schema,
+                                    None, max_tokens, nivel, modo)
+            raise
 
     def stream(self, mensajes: Any, **kw: Any) -> Iterator[str]:
         texto = self.chat(mensajes, **kw).texto
@@ -583,8 +604,9 @@ class Router:
         cuerpo: dict[str, Any] = {
             "model": modelo,
             "messages": list(mensajes),
-            "temperature": temperature,
         }
+        if temperature is not None:
+            cuerpo["temperature"] = temperature
         usa_completion_tokens = bool(re.match(r"^(o\d|gpt-5)", modelo or ""))
         cuerpo["max_completion_tokens" if usa_completion_tokens else "max_tokens"] = max_tokens
 
@@ -663,7 +685,8 @@ class Router:
     def _anthropic(self, endpoint, mensajes, tools, json_schema,
                    temperature, max_tokens, nivel, modo) -> RespuestaLLM:
         sistema = "\n".join(m["content"] for m in mensajes if m["role"] == "system")
-        charla = [m for m in mensajes if m["role"] != "system"]
+        charla = _mensajes_anthropic([m for m in mensajes if m["role"] != "system"],
+                                     estructurado=(modo == "anthropic" and bool(tools)))
         if modo == "prompt" and tools:
             sistema += "\n\n" + _describir_herramientas(tools)
         if json_schema:
@@ -686,9 +709,9 @@ class Router:
             presupuesto = PRESUPUESTO.get("medium" if nivel == "auto" else nivel, 2048)
             if max_tokens > presupuesto:
                 cuerpo["thinking"] = {"type": "enabled", "budget_tokens": presupuesto}
-            else:
+            elif temperature is not None:
                 cuerpo["temperature"] = temperature
-        else:
+        elif temperature is not None:
             cuerpo["temperature"] = temperature
 
         cabeceras_ant = {"Content-Type": "application/json",
@@ -715,12 +738,16 @@ class Router:
                     "arguments": bloque.get("input") or {},
                 })
         texto = "".join(textos)
+        uso = {k: v for k, v in (datos.get("usage") or {}).items() if isinstance(v, int)}
+        # Anthropic dice input/output_tokens; el resto del sistema espera prompt/completion_tokens.
+        uso.setdefault("prompt_tokens", uso.get("input_tokens", 0)
+                       + uso.get("cache_creation_input_tokens", 0) + uso.get("cache_read_input_tokens", 0))
+        uso.setdefault("completion_tokens", uso.get("output_tokens", 0))
         respuesta = RespuestaLLM(
             texto=texto, razonamiento="\n".join(r for r in razonamientos if r),
             tool_calls=llamadas, endpoint=endpoint.nombre,
             modelo=datos.get("model") or endpoint.modelo, modo=modo, familia="anthropic",
-            uso={k: v for k, v in (datos.get("usage") or {}).items() if isinstance(v, int)},
-            crudo=datos,
+            uso=uso, crudo=datos,
         )
         if json_schema:
             respuesta.datos = _json_extraer(texto)
@@ -744,7 +771,9 @@ class Router:
              "parts": [{"text": m["content"]}]}
             for m in mensajes if m["role"] != "system"
         ]
-        generacion: dict[str, Any] = {"temperature": temperature, "maxOutputTokens": max_tokens}
+        generacion: dict[str, Any] = {"maxOutputTokens": max_tokens}
+        if temperature is not None:
+            generacion["temperature"] = temperature
         if json_schema and modo != "prompt":
             generacion["responseMimeType"] = "application/json"
             generacion["responseSchema"] = _gemini_esquema(json_schema)
@@ -820,6 +849,62 @@ class Router:
                 return copia
         copia.insert(0, {"role": "system", "content": regla})
         return copia
+
+
+def _mensajes_anthropic(charla: list[dict[str, Any]], estructurado: bool) -> list[dict[str, Any]]:
+    """Traduce el historial (formato OpenAI: `tool_calls` y `role: tool`) al de Anthropic.
+
+    Anthropic no admite el rol `tool`: las llamadas son bloques `tool_use` del asistente y sus
+    resultados, bloques `tool_result` dentro de UN mensaje de usuario.
+      · estructurado=True  -> bloques nativos (la petición declara `tools`);
+      · estructurado=False -> se aplana a texto (la API exige declarar `tools` si hay bloques).
+    """
+    salida: list[dict[str, Any]] = []
+    resultados: list[dict[str, Any]] = []
+
+    def volcar() -> None:
+        if resultados:
+            salida.append({"role": "user", "content": list(resultados)})
+            resultados.clear()
+
+    for m in charla:
+        rol = m["role"]
+        contenido = m.get("content")
+        if rol == "tool":
+            texto = contenido if isinstance(contenido, str) else json.dumps(contenido, ensure_ascii=False)
+            if estructurado:
+                resultados.append({"type": "tool_result", "tool_use_id": m.get("tool_call_id", ""),
+                                   "content": texto})
+            else:
+                salida.append({"role": "user",
+                               "content": f"[Resultado de {m.get('name') or 'herramienta'}]: {texto}"})
+            continue
+        volcar()
+        if rol == "assistant" and m.get("tool_calls"):
+            texto = (contenido or "").strip()
+            if estructurado:
+                bloques: list[dict[str, Any]] = [{"type": "text", "text": texto}] if texto else []
+                for tc in m["tool_calls"]:
+                    f = tc.get("function") or {}
+                    args = f.get("arguments")
+                    if isinstance(args, str):
+                        try:
+                            args = json.loads(args)
+                        except ValueError:
+                            args = {}
+                    bloques.append({"type": "tool_use", "id": tc.get("id") or f"toolu_{uuid.uuid4().hex[:8]}",
+                                    "name": f.get("name", ""), "input": args or {}})
+                salida.append({"role": "assistant", "content": bloques})
+            else:
+                llamadas = "; ".join(f"{(tc.get('function') or {}).get('name', '')}"
+                                     f"({(tc.get('function') or {}).get('arguments', '')})"
+                                     for tc in m["tool_calls"])
+                salida.append({"role": "assistant",
+                               "content": (texto + " " if texto else "") + f"[Llamé a: {llamadas}]"})
+        elif contenido:                                    # user / assistant normales; sin vacíos
+            salida.append({"role": rol, "content": contenido})
+    volcar()
+    return salida
 
 
 class _ErrorProveedor(RuntimeError):

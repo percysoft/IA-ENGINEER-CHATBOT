@@ -74,12 +74,12 @@ def test_el_turno_incluye_el_historial(servicio_con_modelo, entorno):
 
 
 def test_las_herramientas_se_ofrecen_al_modelo(servicio_con_modelo):
-    """En una pregunta normal el modelo ve las diez herramientas."""
+    """En una pregunta normal el modelo ve las doce herramientas."""
     s = servicio_con_modelo
     s.router_falso.respuestas = [respuesta("ok")]
     s.responder("¿tienen lavadoras?", "alumno", "s-tools")
     herramientas = s.router_falso.llamadas[-1]["tools"]
-    assert len(herramientas) == 10
+    assert len(herramientas) == 12
     assert {h["name"] for h in herramientas} >= {"reservar_pedido", "cobrar_pedido",
                                                  "buscar_politica"}
 
@@ -176,3 +176,39 @@ def test_demo_saluda_en_lugar_de_mostrar_una_faq_al_azar(servicio):
     for saludo in ("hola", "hola, necesito ayuda", "buenas tardes"):
         r = servicio.responder(saludo, "alumno-1", "s-demo-hola")
         assert r.fuente == "modo demo · saludo" and "ElectroBot" in r.respuesta
+
+
+def test_demo_cotiza_el_envio_con_el_ejemplo_del_pdf(servicio):
+    r = servicio.responder("¿cuánto cuesta enviar una lavadora Signature a San Borja, cuarto piso sin ascensor?",
+                           "alumno-1", "s-demo-envio")
+    assert r.fuente == "modo demo · comparador" and "S/ 65" in r.respuesta
+
+
+def test_demo_con_ascensor_cotiza_s_35_y_sin_dato_pregunta_por_los_pisos(servicio):
+    con = servicio.responder("lavadora Signature a San Borja con ascensor", "alumno-1", "s-demo-envio-2")
+    assert "S/ 35" in con.respuesta
+    sin = servicio.responder("lavadora Signature a San Borja", "alumno-1", "s-demo-envio-3")
+    assert "¿Cuántos pisos hay que subir por escalera con el equipo?" in sin.respuesta
+
+
+# ------------- cadenas largas de herramientas (hallado con un modelo real al cotizar un envío)
+def test_si_se_agotan_las_rondas_se_pide_la_respuesta_final_con_una_instruccion_explicita(servicio_con_modelo, monkeypatch):
+    import config
+    monkeypatch.setattr(config, "MAX_VUELTAS", 2)
+    s = servicio_con_modelo
+    s.router_falso.respuestas = [
+        respuesta(tool_calls=[llamada("buscar_productos", consulta="lavadora Signature")]),
+        respuesta(tool_calls=[llamada("cotizar_envio", distrito="San Borja", productos=["LAV-2903304"], niveles_por_escalera=0)]),
+        respuesta("El envío a San Borja cuesta S/ 35."),                  # llamada final, sin herramientas
+    ]
+    r = s.responder("¿cuánto cuesta enviar una lavadora Signature a San Borja con ascensor?", "alumno", "s-rondas")
+    assert r.respuesta == "El envío a San Borja cuesta S/ 35."
+    final = s.router_falso.llamadas[-1]
+    assert not final["tools"]                                              # sin herramientas
+    assert final["mensajes"][-1]["role"] == "user" and "responde ahora" in final["mensajes"][-1]["content"].lower()
+    assert [h["nombre"] for h in r.herramientas] == ["buscar_productos", "cotizar_envio"]
+
+
+def test_el_limite_de_rondas_por_defecto_alcanza_para_buscar_cotizar_y_responder():
+    import config
+    assert config.MAX_VUELTAS >= 4          # un error de código + buscar + cotizar + responder

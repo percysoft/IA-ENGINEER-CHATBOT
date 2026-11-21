@@ -33,7 +33,10 @@ create table if not exists productos (
     clase_energetica text,
     codigo_eprel     integer,
     ficha_pdf        text,
-    specs_json       text not null default '{}'
+    specs_json       text not null default '{}',
+    es_pesado        integer,           -- 1 pesado · 0 ligero · NULL pendiente de verificar (envío)
+    es_pesado_origen text,
+    garantia_meses   integer            -- garantía que declara el proveedor en su ficha; NULL si no figura
 );
 create table if not exists usuarios (
     id          text primary key,
@@ -108,6 +111,9 @@ COLUMNAS_NUEVAS = {
     "codigo_eprel": "integer",
     "ficha_pdf": "text",
     "specs_json": "text not null default '{}'",
+    "es_pesado": "integer",
+    "es_pesado_origen": "text",
+    "garantia_meses": "integer",
 }
 
 
@@ -134,6 +140,9 @@ def _fila_catalogo(p: dict[str, Any]) -> dict[str, Any]:
         "clase_energetica": p.get("clase_energetica"), "codigo_eprel": p.get("codigo_eprel"),
         "ficha_pdf": p.get("ficha_pdf"),
         "specs_json": json.dumps(p.get("specs_detalle", {}), ensure_ascii=False),
+        "es_pesado": None if p.get("es_pesado") is None else int(bool(p["es_pesado"])),
+        "es_pesado_origen": p.get("es_pesado_origen"),
+        "garantia_meses": p.get("garantia_proveedor_meses"),
     }
 
 
@@ -145,6 +154,8 @@ def inicializar(recargar_catalogo: bool = False) -> dict[str, int]:
         con.executescript(ESQUEMA)
         con.execute("begin")
         try:
+            columnas = {f["name"] for f in con.execute("pragma table_info(productos)").fetchall()}
+            tenia_envio = {"es_pesado", "garantia_meses"} <= columnas
             if _migrar(con):
                 for tabla in ("pagos", "pedidos", "mensajes", "productos"):
                     con.execute(f"delete from {tabla}")
@@ -152,12 +163,19 @@ def inicializar(recargar_catalogo: bool = False) -> dict[str, int]:
             if recargar_catalogo:
                 con.execute("delete from productos")
                 hay = 0
+            if hay and not tenia_envio:      # base anterior a la política de envío: se rellena sin tocar pedidos
+                con.executemany(
+                    "update productos set es_pesado = :es_pesado, es_pesado_origen = :es_pesado_origen, "
+                    "garantia_meses = :garantia_meses where codigo = :codigo",
+                    [_fila_catalogo(p) for p in catalogo["productos"]],
+                )
             if not hay:
                 con.executemany(
                     "insert into productos (codigo, nombre, categoria, precio, specs, stock, "
-                    "marca, modelo, clase_energetica, codigo_eprel, ficha_pdf, specs_json) "
+                    "marca, modelo, clase_energetica, codigo_eprel, ficha_pdf, specs_json, es_pesado, es_pesado_origen, garantia_meses) "
                     "values (:codigo, :nombre, :categoria, :precio, :specs, :stock, "
-                    ":marca, :modelo, :clase_energetica, :codigo_eprel, :ficha_pdf, :specs_json)",
+                    ":marca, :modelo, :clase_energetica, :codigo_eprel, :ficha_pdf, :specs_json, "
+                    ":es_pesado, :es_pesado_origen, :garantia_meses)",
                     [_fila_catalogo(p) for p in catalogo["productos"]],
                 )
             con.execute("commit")
@@ -182,18 +200,23 @@ def estadisticas() -> dict[str, int]:
 # ---------------------------------------------------------------------------
 # Productos
 # ---------------------------------------------------------------------------
+MONEDA_CATALOGO = "USD"      # los precios del catálogo; las tarifas de envío de la política están en soles (S/)
+
+
 def _fila_a_producto(fila: sqlite3.Row, detalle: bool = False) -> dict[str, Any]:
     """Producto como lo ve el bot. `detalle=True` añade la ficha técnica completa."""
     producto = {
         "codigo": fila["codigo"], "nombre": fila["nombre"],
         "categoria": fila["categoria"], "marca": fila["marca"], "modelo": fila["modelo"],
-        "clase_energetica": fila["clase_energetica"], "precio": fila["precio"],
+        "clase_energetica": fila["clase_energetica"], "precio": fila["precio"], "moneda": MONEDA_CATALOGO,
         "specs": fila["specs"], "stock": fila["stock"],
+        "es_pesado": None if fila["es_pesado"] is None else bool(fila["es_pesado"]),
     }
     if detalle:
         producto["specs_detalle"] = json.loads(fila["specs_json"] or "{}")
         producto["ficha_pdf"] = fila["ficha_pdf"]
         producto["codigo_eprel"] = fila["codigo_eprel"]
+        producto["garantia_proveedor_meses"] = fila["garantia_meses"]      # None = no figura en la ficha
     return producto
 
 
