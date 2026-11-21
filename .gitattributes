@@ -1,0 +1,9 @@
+# Los lanzadores deben conservar sus finales de línea en cualquier sistema.
+*.bat      text eol=crlf
+*.command  text eol=lf
+*.sh       text eol=lf
+*.py       text eol=lf
+*.md       text eol=lf
+*.json     text eol=lf
+*.pdf      binary
+*.xlsx     binary

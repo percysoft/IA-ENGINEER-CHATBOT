@@ -1,0 +1,8 @@
+Copia sincronizada de ../../_comun/llm_router.py
+
+Existe para que cada sesión funcione **sola**: si alguien descarga solo la
+carpeta de la sesión (sin el resto del curso), `router_llm.py` la encuentra
+aquí y no falla con "No se encontró _comun/llm_router.py".
+
+Regla: si actualizas el router del curso, vuelve a copiar este archivo en todas
+las sesiones que lo incluyan (sesiones 5, 6, 7 y 8).

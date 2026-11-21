@@ -1,0 +1,27 @@
+# entorno y artefactos
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+_jupyter/
+
+# datos generados
+data/tienda.db
+data/tienda.db-wal
+data/tienda.db-shm
+data/logs/
+
+# configuración local (nunca la clave en el repositorio)
+.env
+.env.*
+!.env.example
+
+# lo que generan los lanzadores
+run.log
+diagnostico.txt
+wheels/
+*.log
+
+# sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,24 @@
+# Producto integrado de la sesión 7
+fastapi>=0.110
+uvicorn>=0.27
+pydantic>=2.6
+python-dotenv>=1.0
+
+# clasificador de FAQs (sesión 5)
+scikit-learn>=1.3
+
+# RAG: PDFs, oraciones y embeddings locales (sesión 6)
+pypdf>=4.0
+spacy>=3.8,<3.9
+sentence-transformers>=3.0
+torch>=2.0
+
+# cliente HTTP hacia cualquier endpoint compatible
+httpx>=0.27
+
+# pruebas
+pytest>=8.0
+
+# ingesta de datos (PDFs EPREL -> catálogo)
+openpyxl>=3.1
+reportlab>=4.0   # solo para regenerar los PDFs de politicas (ingesta/politicas.py)

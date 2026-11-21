@@ -1,0 +1,11 @@
+{
+  "_nota": "Productos que tienen ficha EPREL pero NO aparecen en Resumen_Productos.xlsx (las 5 televisiones). Precios ESTIMADOS por el equipo en USD, orientativos de mercado: confirmar o corregir aquí, sin tocar el código.",
+  "moneda": "USD",
+  "precios": {
+    "2796034": 119.0,
+    "2796061": 129.0,
+    "2796082": 139.0,
+    "2877370": 329.0,
+    "2910734": 189.0
+  }
+}

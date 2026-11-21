@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ElectroBot — ElectroHogar</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fed'/%3E%3Cpath d='M18 5 9 18h6l-1 9 9-13h-6z' fill='white'/%3E%3C/svg%3E">
+<style>
+  /* ---------- tema ---------- */
+  :root{
+    --bg:#f3f5f9; --surface:#ffffff; --surface2:#f7f8fb; --line:#e3e7ee; --txt:#141a26; --dim:#667085;
+    --brand:#2f6fed; --brand-fg:#ffffff; --brand-soft:#e9f0ff; --user:#2f6fed; --user-fg:#fff;
+    --ok:#12875a; --warn:#b76e00; --bad:#c23b32; --info:#2f6fed; --violet:#7a4fd0; --teal:#0f8b8d;
+    --sombra:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
+    --log:#0e1218; --log-txt:#d5dbe6; --log-dim:#7f8a9e;
+    --radio:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-tema="claro"]){
+      --bg:#0d1117; --surface:#151a22; --surface2:#1a2029; --line:#262e3a; --txt:#e7ebf2; --dim:#8c96a8;
+      --brand:#5b8def; --brand-soft:#1b2740; --user:#2d5fd0;
+      --ok:#3fc08a; --warn:#e0a13a; --bad:#ef7168; --info:#6ea0ff; --violet:#a98af0; --teal:#47c3c5;
+      --sombra:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.28);
+    }
+  }
+  :root[data-tema="oscuro"]{
+    --bg:#0d1117; --surface:#151a22; --surface2:#1a2029; --line:#262e3a; --txt:#e7ebf2; --dim:#8c96a8;
+    --brand:#5b8def; --brand-soft:#1b2740; --user:#2d5fd0;
+    --ok:#3fc08a; --warn:#e0a13a; --bad:#ef7168; --info:#6ea0ff; --violet:#a98af0; --teal:#47c3c5;
+    --sombra:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.28);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:14.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+       display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,
+  [tabindex]:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+  /* ---------- barra superior ---------- */
+  .top{display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--surface);
+       border-bottom:1px solid var(--line);flex:0 0 auto}
+  .marca{display:flex;align-items:center;gap:11px;min-width:0}
+  .logo{width:36px;height:36px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;
+        background:linear-gradient(135deg,#2f6fed,#6a4df0);box-shadow:0 2px 8px rgba(47,111,237,.35)}
+  .logo svg{width:20px;height:20px;fill:#fff}
+  .marca h1{margin:0;font-size:16px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+  .marca small{display:block;color:var(--dim);font-size:12px;font-weight:500}
+  .top .espacio{flex:1}
+  .pildora{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;font-size:12px;
+           font-weight:600;border:1px solid var(--line);background:var(--surface2);color:var(--dim);white-space:nowrap}
+  .pildora i{width:8px;height:8px;border-radius:50%;background:var(--dim);display:inline-block}
+  .pildora.demo{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+  .pildora.demo i{background:var(--warn)}
+  .pildora.real{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+  .pildora.real i{background:var(--ok)}
+  .pildora.off{color:var(--bad)} .pildora.off i{background:var(--bad)}
+  .cliente{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px}
+  .cliente input{width:118px;background:var(--surface2);color:var(--txt);border:1px solid var(--line);
+                 border-radius:8px;padding:6px 9px;font:inherit;font-size:12.5px}
+  .icono{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;border:1px solid var(--line);
+         background:var(--surface2);font-size:15px;line-height:1}
+  .icono:hover{background:var(--brand-soft)}
+
+  /* ---------- estructura ---------- */
+  main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:0}
+  #chat{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface);
+        border-right:1px solid var(--line)}
+  #dock{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+  @media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) 360px}}
+  @media(max-width:900px){
+    body{height:auto;min-height:100%}
+    main{grid-template-columns:1fr;grid-auto-rows:auto}
+    #chat{height:78vh;border-right:0;border-bottom:1px solid var(--line)}
+    #dock{height:auto;min-height:60vh}
+    .top{flex-wrap:wrap;padding:10px 14px}
+    .cliente label{display:none}
+  }
+
+  /* ---------- chat ---------- */
+  #hilo{flex:1;overflow-y:auto;padding:22px 24px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
+  .fila-msg{display:flex;gap:10px;align-items:flex-start;max-width:min(100%,760px)}
+  .fila-msg.u{align-self:flex-end;flex-direction:row-reverse}
+  .avatar{width:32px;height:32px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;
+          background:linear-gradient(135deg,#2f6fed,#6a4df0);color:#fff;font-size:15px;margin-top:2px}
+  .burbuja{padding:11px 14px;border-radius:var(--radio);min-width:0;overflow-wrap:anywhere;font-size:14.5px}
+  .u .burbuja{background:var(--user);color:var(--user-fg);border-bottom-right-radius:5px}
+  .b .burbuja{background:var(--surface2);border:1px solid var(--line);border-top-left-radius:5px}
+  .burbuja p{margin:0 0 8px} .burbuja p:last-child{margin-bottom:0}
+  .burbuja ul,.burbuja ol{margin:4px 0 8px;padding-left:20px} .burbuja li{margin:3px 0}
+  .burbuja code{font:12.5px ui-monospace,Consolas,monospace;background:color-mix(in srgb,var(--dim) 16%,transparent);
+                padding:1px 5px;border-radius:5px}
+  .burbuja table{border-collapse:collapse;margin:6px 0 10px;font-size:13px;display:block;overflow-x:auto;max-width:100%}
+  .burbuja th,.burbuja td{border:1px solid var(--line);padding:5px 9px;text-align:left;white-space:nowrap}
+  .burbuja th{background:color-mix(in srgb,var(--brand) 9%,var(--surface2));font-weight:650}
+  .aviso-dato{display:block;margin-top:6px;font-size:11.5px;opacity:.85}
+  .escribiendo{display:inline-flex;gap:4px;padding:4px 2px}
+  .escribiendo span{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:salto 1.1s infinite ease-in-out}
+  .escribiendo span:nth-child(2){animation-delay:.15s} .escribiendo span:nth-child(3){animation-delay:.3s}
+  @keyframes salto{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-5px);opacity:1}}
+
+  .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;align-items:center}
+  .ins{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim);
+       background:var(--surface);white-space:nowrap}
+  .ins.ruta{font-weight:650;border-color:transparent;color:#fff}
+  .ins.ruta.faq{background:var(--ok)} .ins.ruta.filtro{background:var(--warn)}
+  .ins.ruta.demo{background:#6b7588} .ins.ruta.herramientas{background:var(--info)}
+  .ins.ruta.accion{background:var(--teal)} .ins.ruta.rag{background:var(--violet)}
+  .ins.ruta.directa{background:#6b7588} .ins.ruta.escalar{background:var(--bad)}
+  .ins.turno{cursor:pointer;text-decoration:underline dotted} .ins.turno:hover{color:var(--brand)}
+  .ins.herr{color:var(--info);border-color:color-mix(in srgb,var(--info) 40%,var(--line))}
+  .ins.ped{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+  details.json{margin-top:8px;font-size:11.5px;color:var(--dim)}
+  details.json summary{cursor:pointer;display:inline-block}
+  details.json pre{margin:6px 0 0;padding:9px;background:var(--log);color:var(--log-txt);border-radius:8px;
+                   overflow:auto;max-height:260px;font-size:11px}
+
+  .mini-tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:10px}
+  .mini{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 11px;text-align:left;
+        display:flex;flex-direction:column;gap:5px;transition:border-color .15s,transform .15s,box-shadow .15s}
+  .mini:hover{border-color:var(--brand);transform:translateY(-1px);box-shadow:var(--sombra)}
+  .mini b{font-size:12.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .mini .pie{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+  .mini .precio{font-weight:700;color:var(--txt);font-size:13px}
+
+  /* ---------- bienvenida ---------- */
+  .hero{margin:auto;text-align:center;max-width:680px;padding:10px 4px}
+  .hero .logo{width:56px;height:56px;border-radius:16px;margin:0 auto 14px}
+  .hero .logo svg{width:30px;height:30px}
+  .hero h2{margin:0 0 6px;font-size:22px;letter-spacing:-.015em}
+  .hero p{margin:0 auto 20px;color:var(--dim);max-width:520px}
+  .sugs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;text-align:left}
+  @media(max-width:620px){.sugs{grid-template-columns:1fr}}
+  .sug{display:flex;gap:11px;align-items:flex-start;text-align:left;padding:12px 13px;border:1px solid var(--line);border-radius:13px;
+       background:var(--surface2);transition:border-color .15s,transform .15s,box-shadow .15s}
+  .sug:hover{border-color:var(--brand);transform:translateY(-1px);box-shadow:var(--sombra)}
+  .sug .em{font-size:20px;line-height:1.1}
+  .sug b{display:block;font-size:13px;margin-bottom:1px} .sug span{font-size:12.5px;color:var(--dim)}
+  .nota-demo{margin-top:16px;font-size:12px;color:var(--dim)}
+
+  /* ---------- entrada ---------- */
+  #formulario{display:flex;gap:10px;align-items:flex-end;padding:12px 18px 16px;border-top:1px solid var(--line);
+              background:var(--surface)}
+  .caja{flex:1;position:relative}
+  textarea{width:100%;resize:none;height:48px;max-height:140px;background:var(--surface2);color:var(--txt);
+           border:1px solid var(--line);border-radius:14px;padding:13px 14px;font:inherit;line-height:1.3}
+  textarea:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
+  #enviar{height:48px;width:48px;border:0;border-radius:14px;background:var(--brand);color:var(--brand-fg);
+          display:grid;place-items:center;transition:filter .15s}
+  #enviar:hover:not(:disabled){filter:brightness(1.1)} #enviar:disabled{opacity:.45;cursor:default}
+  #enviar svg{width:20px;height:20px;fill:#fff}
+  .ayuda-entrada{padding:0 20px 10px;font-size:11.5px;color:var(--dim);background:var(--surface)}
+
+  /* ---------- dock (pestañas) ---------- */
+  .pestanas{display:flex;gap:4px;padding:10px 14px 0;border-bottom:1px solid var(--line);background:var(--surface)}
+  .pestana{padding:9px 13px;border:0;background:none;border-bottom:2px solid transparent;color:var(--dim);
+           font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px;margin-bottom:-1px}
+  .pestana:hover{color:var(--txt)}
+  .pestana[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
+  .contador{background:var(--brand);color:#fff;font-size:10.5px;border-radius:999px;padding:1px 6px;font-weight:700}
+  .panel{flex:1;min-height:0;overflow-y:auto;padding:14px}
+  .panel[hidden]{display:none}
+  .panel h3{margin:0 0 9px;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim)}
+
+  /* catálogo */
+  .buscador{display:flex;gap:8px;margin-bottom:10px}
+  .buscador input{flex:1;background:var(--surface);color:var(--txt);border:1px solid var(--line);border-radius:10px;
+                  padding:9px 12px;font:inherit;font-size:13px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 10px;font-size:12px;
+        color:var(--dim);font-weight:550}
+  .chip:hover{border-color:var(--brand);color:var(--txt)}
+  .chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+  .lista{display:flex;flex-direction:column;gap:8px}
+  .prod{display:flex;gap:11px;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--line);
+        border-radius:12px;text-align:left;width:100%;transition:border-color .15s,box-shadow .15s}
+  .prod:hover{border-color:var(--brand);box-shadow:var(--sombra)}
+  .prod .ico{width:40px;height:40px;border-radius:11px;background:var(--brand-soft);display:grid;place-items:center;
+             font-size:20px;flex:0 0 auto}
+  .prod .info{min-width:0;flex:1}
+  .prod .nom{font-weight:650;font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;
+             -webkit-box-orient:vertical;overflow:hidden}
+  .prod .sub{font-size:12px;color:var(--dim);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .prod .der{text-align:right;flex:0 0 auto}
+  .prod .precio{font-weight:750;font-size:14px}
+  .stock-ok{color:var(--ok)} .stock-bajo{color:var(--warn)} .stock-0{color:var(--bad);font-weight:650}
+  .vacio{padding:26px 10px;text-align:center;color:var(--dim);font-size:13px}
+
+  /* clase energética (colores de la etiqueta europea) */
+  .clase{display:inline-grid;place-items:center;min-width:24px;height:20px;padding:0 6px;border-radius:5px;
+         font-weight:800;font-size:11.5px;color:#fff;letter-spacing:.01em}
+  .clase.claro{color:#25301a}
+
+  /* pedidos */
+  .pedido{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:9px}
+  .pedido .cab{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+  .pedido .id{font:600 12.5px ui-monospace,Consolas,monospace}
+  .estado{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+  .estado.reservado{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+  .estado.pagado{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+  .estado.cancelado{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+  .pedido .det{font-size:13px} .pedido .tot{font-weight:750}
+  .acciones{display:flex;gap:7px;margin-top:9px}
+  .btn{border:1px solid var(--line);background:var(--surface2);border-radius:9px;padding:6px 11px;font-size:12.5px;
+       font-weight:600}
+  .btn:hover:not(:disabled){border-color:var(--brand);color:var(--brand)}
+  .btn.primario{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primario:hover:not(:disabled){color:#fff;filter:brightness(1.1)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .totales{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .tile small{display:block;color:var(--dim);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+  .tile b{font-size:19px;letter-spacing:-.01em}
+
+  /* actividad */
+  .metricas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  .metricas .tile{padding:8px 10px} .metricas .tile b{font-size:16px}
+  @media(max-width:520px){.metricas{grid-template-columns:repeat(2,1fr)}}
+  .rutas{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+  .ruta-barra{display:flex;align-items:center;gap:8px;font-size:12px}
+  .ruta-barra .nom{width:92px;color:var(--dim)} .ruta-barra .tr{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+  .ruta-barra .tr i{display:block;height:100%;background:var(--brand);border-radius:99px}
+  .barra-log{display:flex;gap:7px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+  .barra-log h3{margin:0;flex:1;white-space:nowrap}
+  .barra-log select{background:var(--surface);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:4px 7px;font-size:12px}
+  .barra-log .btn{padding:4px 9px;font-size:12px}
+  #logs{background:var(--log);border-radius:12px;padding:8px 10px;max-height:46vh;overflow-y:auto;
+        font:11.5px/1.55 ui-monospace,Consolas,monospace;color:var(--log-txt)}
+  .ev{display:flex;gap:7px;padding:1px 0}
+  .ev .hora{color:var(--log-dim);flex:0 0 66px} .ev .niv{flex:0 0 40px;font-weight:700}
+  .ev .niv.INFO{color:#6c9bd2} .ev .niv.WARN{color:#e0a13a} .ev .niv.ERROR{color:#ef7168} .ev .niv.DEBUG{color:#6b7588}
+  .ev .evn{flex:0 0 auto;color:#f0f3f9} .ev .campos{color:var(--log-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ev.activo{background:rgba(91,141,239,.14);border-radius:4px}
+
+  /* ---------- ficha (diálogo) ---------- */
+  dialog{border:0;padding:0;border-radius:18px;background:var(--surface);color:var(--txt);width:min(560px,94vw);
+         max-height:88vh;box-shadow:0 24px 64px rgba(0,0,0,.35)}
+  dialog::backdrop{background:rgba(8,12,20,.55);backdrop-filter:blur(2px)}
+  .dlg{display:flex;flex-direction:column;max-height:88vh}
+  .dlg-cab{display:flex;gap:12px;align-items:flex-start;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+  .dlg-cab .ico{width:48px;height:48px;border-radius:13px;background:var(--brand-soft);display:grid;place-items:center;font-size:24px}
+  .dlg-cab h2{margin:0;font-size:16px;line-height:1.3} .dlg-cab small{color:var(--dim)}
+  .dlg-cerrar{margin-left:auto}
+  .dlg-cuerpo{overflow-y:auto;padding:14px 20px}
+  .precio-grande{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+  .precio-grande b{font-size:26px;letter-spacing:-.02em}
+  .tabla-specs{width:100%;border-collapse:collapse;font-size:13px}
+  .tabla-specs td{padding:6px 0;border-bottom:1px solid var(--line)}
+  .tabla-specs td:first-child{color:var(--dim);width:58%} .tabla-specs td:last-child{font-weight:600;text-align:right}
+  .dlg-pie{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 20px 16px;border-top:1px solid var(--line)}
+  .dlg-pie a{margin-left:auto;font-size:12px;color:var(--brand)}
+  .origen{font-size:11.5px;color:var(--dim);margin-top:10px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="marca">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M18 4 8 18h6.5L13 28l11-15h-6.5z"/></svg></div>
+    <div><h1>ElectroBot</h1><small>ElectroHogar · asistente de compras</small></div>
+  </div>
+  <div class="espacio"></div>
+  <span class="pildora" id="estado" role="status"><i></i><span>conectando…</span></span>
+  <div class="cliente"><label for="usuario">Cliente</label><input id="usuario" type="text" value="cliente-01" autocomplete="off" aria-label="Identificador de cliente"></div>
+  <button class="icono" id="tema" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">🌓</button>
+</header>
+
+<main>
+  <section id="chat" aria-label="Conversación">
+    <div id="hilo" aria-live="polite"></div>
+    <form id="formulario">
+      <div class="caja">
+        <textarea id="entrada" rows="1" placeholder="Escribe tu consulta…" aria-label="Tu mensaje"></textarea>
+      </div>
+      <button id="enviar" title="Enviar" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/></svg></button>
+    </form>
+    <div class="ayuda-entrada">Enter envía · Shift+Enter nueva línea · Los datos de tarjeta se enmascaran antes de guardarse.</div>
+  </section>
+
+  <aside id="dock" aria-label="Panel lateral">
+    <div class="pestanas" role="tablist">
+      <button class="pestana" role="tab" aria-selected="true" data-panel="p-catalogo">🛍️ Catálogo</button>
+      <button class="pestana" role="tab" aria-selected="false" data-panel="p-pedidos">📦 Pedidos <span class="contador" id="cont-pedidos" hidden>0</span></button>
+      <button class="pestana" role="tab" aria-selected="false" data-panel="p-actividad">📈 Actividad</button>
+    </div>
+
+    <div class="panel" id="p-catalogo" role="tabpanel">
+      <div class="buscador"><input id="buscar" type="search" placeholder="Buscar: lavadora, Siemens, A++…" aria-label="Buscar en el catálogo"></div>
+      <div class="chips" id="categorias"></div>
+      <div class="lista" id="catalogo"></div>
+    </div>
+
+    <div class="panel" id="p-pedidos" role="tabpanel" hidden>
+      <div class="totales"><div class="tile"><small>Pendiente</small><b id="t-pend">$0</b></div><div class="tile"><small>Pagado</small><b id="t-pag">$0</b></div></div>
+      <div id="pedidos"></div>
+    </div>
+
+    <div class="panel" id="p-actividad" role="tabpanel" hidden>
+      <div class="metricas" id="metricas"></div>
+      <h3>Turnos por ruta</h3>
+      <div class="rutas" id="rutas"></div>
+      <div class="barra-log">
+        <h3>Log en vivo</h3>
+        <select id="nivel" aria-label="Nivel mínimo"><option value="">todos</option><option value="INFO">INFO+</option><option value="WARN">WARN+</option><option value="ERROR">ERROR</option></select>
+        <button class="btn" id="auto">pausar</button>
+        <button class="btn" id="limpiar">quitar filtro</button>
+        <button class="btn" id="borrar" title="Borra la conversación de este cliente">borrar chat</button>
+      </div>
+      <div id="logs"></div>
+    </div>
+  </aside>
+</main>
+
+<dialog id="ficha" aria-label="Ficha técnica"></dialog>
+
+<script>
+/* ============================== utilidades ============================== */
+const $ = (id) => document.getElementById(id);
+const hilo = $('hilo'), usuarioInput = $('usuario'), entrada = $('entrada');
+const ESC = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ESC[c]);
+const dinero = (n) => '$' + Number(n ?? 0).toLocaleString('es-ES', {minimumFractionDigits: (n % 1 ? 2 : 0), maximumFractionDigits: 2});
+const usuario = () => (usuarioInput.value.trim() || 'cliente-01');
+const getJSON = async (url, opts) => { const r = await fetch(url, opts); if (!r.ok) throw new Error(r.status); return r.json(); };
+let modoDemo = true, filtroTurno = '', autoRefresco = true, panelActivo = 'p-catalogo';
+let categoriaActiva = '', textoBusqueda = '', enviando = false;
+
+const CATEGORIAS = [
+  ['lavadora','Lavadoras','🧺'], ['lavasecadora','Lavasecadoras','🌀'], ['lavavajillas','Lavavajillas','🍽️'],
+  ['frigorifico','Frigoríficos','🧊'], ['aire_acondicionado','Aires','❄️'], ['calentador_agua','Calentadores','🔥'],
+  ['television','Televisores','📺'], ['tableta','Tabletas','📱'], ['telefono','Teléfonos','📞'], ['fuente_luminosa','Bombillas','💡'],
+];
+const ICONO = Object.fromEntries(CATEGORIAS.map(c => [c[0], c[2]]));
+
+const COLOR_CLASE = {'A+++':'#008b4c','A++':'#00a651','A+':'#4cb848','A':'#00a651','B':'#4cb848','C':'#bfd730',
+                     'D':'#ffd200','E':'#f9a01b','F':'#f26522','G':'#ed1c24'};
+function badgeClase(clase) {
+  if (!clase) return '<span class="clase" style="background:#8b95a7" title="Sin clase en su ficha">s/d</span>';
+  const claro = (clase === 'C' || clase === 'D') ? ' claro' : '';
+  return `<span class="clase${claro}" style="background:${COLOR_CLASE[clase] || '#8b95a7'}" title="Clase energética ${esc(clase)}">${esc(clase)}</span>`;
+}
+function textoStock(n) {
+  if (n <= 0) return '<span class="stock-0">Agotado</span>';
+  return `<span class="${n <= 5 ? 'stock-bajo' : 'stock-ok'}">${n <= 5 ? 'Quedan ' + n : n + ' en stock'}</span>`;
+}
+
+/* ===================== mini-markdown seguro (respuestas del modelo) ===================== */
+function inline(s) {
+  return s.replace(/`([^`]+)`/g, '<code>$1</code>')
+          .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+          .replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<i>$2</i>');
+}
+function md(texto) {
+  const lineas = esc(texto).split('\n'); const out = []; let i = 0;
+  const esFila = (l) => /^\s*\|.*\|\s*$/.test(l);
+  const esSep = (l) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
+  const celdas = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
+  while (i < lineas.length) {
+    const l = lineas[i];
+    if (!l.trim()) { i++; continue; }
+    if (esFila(l) && i + 1 < lineas.length && esSep(lineas[i + 1])) {
+      const cab = celdas(l); i += 2; const filas = [];
+      while (i < lineas.length && esFila(lineas[i])) filas.push(celdas(lineas[i++]));
+      out.push('<table><thead><tr>' + cab.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>'
+        + filas.map(f => '<tr>' + f.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
+    } else if (/^\s*([-*•])\s+/.test(l)) {
+      const items = [];
+      while (i < lineas.length && /^\s*([-*•])\s+/.test(lineas[i])) items.push(inline(lineas[i++].replace(/^\s*([-*•])\s+/, '')));
+      out.push('<ul>' + items.map(x => `<li>${x}</li>`).join('') + '</ul>');
+    } else if (/^\s*\d+[.)]\s+/.test(l)) {
+      const items = [];
+      while (i < lineas.length && /^\s*\d+[.)]\s+/.test(lineas[i])) items.push(inline(lineas[i++].replace(/^\s*\d+[.)]\s+/, '')));
+      out.push('<ol>' + items.map(x => `<li>${x}</li>`).join('') + '</ol>');
+    } else {
+      const bloque = [];
+      while (i < lineas.length && lineas[i].trim() && !esFila(lineas[i]) && !/^\s*([-*•]|\d+[.)])\s+/.test(lineas[i])) bloque.push(inline(lineas[i++]));
+      out.push('<p>' + bloque.join('<br>') + '</p>');
+    }
+  }
+  return out.join('');
+}
+
+/* ================================ chat ================================ */
+const SUGERENCIAS = [
+  ['🧺', 'Lavadoras baratas', 'lavadoras de menos de 450'],
+  ['⚖️', 'Comparar dos modelos', 'compara el frigorífico HYUNDAI con el KOMFOTTEU OY00075MN-FQFR'],
+  ['🔋', 'El que menos consume', '¿cuál es el frigorífico que menos consume?'],
+  ['❄️', 'Aires más eficientes', 'muéstrame los aires acondicionados más eficientes'],
+  ['📦', 'Envíos y plazos', '¿cuánto cuesta el envío?'],
+  ['🛡️', 'Garantía', '¿cuánto dura la garantía?'],
+];
+function mostrarBienvenida() {
+  hilo.innerHTML = `<div class="hero">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M18 4 8 18h6.5L13 28l11-15h-6.5z"/></svg></div>
+    <h2>Hola, soy ElectroBot</h2>
+    <p>Te ayudo a elegir electrodomésticos con sus fichas técnicas oficiales: busco, comparo, recomiendo y resuelvo dudas de envíos, garantía y devoluciones.</p>
+    <div class="sugs">${SUGERENCIAS.map(([e, t, q]) =>
+      `<button class="sug" data-q="${esc(q)}"><span class="em">${e}</span><span><b>${esc(t)}</b><span>${esc(q)}</span></span></button>`).join('')}</div>
+    <div class="nota-demo" id="nota-modo"></div></div>`;
+  hilo.querySelectorAll('.sug').forEach(b => b.addEventListener('click', () => enviar(b.dataset.q)));
+  actualizarNotaModo();
+}
+function actualizarNotaModo() {
+  const n = $('nota-modo'); if (!n) return;
+  n.textContent = modoDemo
+    ? 'Modo demo: busco, comparo y recomiendo con el catálogo real. Para reservar y pagar pedidos hace falta configurar un modelo.'
+    : 'Modelo conectado: también puedo reservar y cobrar pedidos.';
+}
+function quitarBienvenida() { const h = hilo.querySelector('.hero'); if (h) h.remove(); }
+
+const RE_TARJETA = /\b(?:\d[ -]*?){13,19}\b/g;
+function burbujaUsuario(texto) {
+  quitarBienvenida();
+  const enmascarado = texto.replace(RE_TARJETA, '[TARJETA REDACTADA]');
+  const fila = document.createElement('div'); fila.className = 'fila-msg u';
+  fila.innerHTML = `<div class="burbuja">${esc(enmascarado)}${enmascarado !== texto
+    ? '<span class="aviso-dato">🔒 Dato sensible enmascarado antes de guardarse</span>' : ''}</div>`;
+  hilo.appendChild(fila); bajar(); return fila;
+}
+function burbujaBot(html) {
+  quitarBienvenida();
+  const fila = document.createElement('div'); fila.className = 'fila-msg b';
+  fila.innerHTML = `<div class="avatar" aria-hidden="true">⚡</div><div class="burbuja">${html}</div>`;
+  hilo.appendChild(fila); bajar(); return fila;
+}
+function bajar() { hilo.scrollTop = hilo.scrollHeight; }
+
+function insignias(d) {
+  const partes = [`<span class="ins ruta ${esc(d.ruta)}">${esc(d.ruta)}</span>`, `<span class="ins">${esc(d.modo)}</span>`,
+                  `<span class="ins">${d.latencia_ms} ms</span>`];
+  (d.herramientas || []).forEach(h => partes.push(`<span class="ins herr">⚙ ${esc(h.nombre)} · ${h.ms} ms</span>`));
+  (d.documentos || []).forEach(x => partes.push(`<span class="ins herr">📄 pág. ${x.pagina} · ${x.score}</span>`));
+  (d.pedidos || []).forEach(p => partes.push(`<span class="ins ped">pedido ${esc(p)}</span>`));
+  (d.pagos || []).forEach(p => partes.push(`<span class="ins ped">pago ${esc(p)}</span>`));
+  if (d.turno_id) partes.push(`<span class="ins turno" data-turno="${esc(d.turno_id)}" title="Ver el log de este turno">turno ${esc(d.turno_id)}</span>`);
+  return `<div class="meta">${partes.join('')}</div>`;
+}
+
+async function tarjetasDeProductos(nodo, texto) {
+  const codigos = [...new Set(texto.match(/\b[A-Z]{3}-\d{6,8}\b/g) || [])].slice(0, 4);
+  if (!codigos.length) return;
+  const productos = (await Promise.all(codigos.map(c => getJSON('/api/productos/' + encodeURIComponent(c)).catch(() => null)))).filter(Boolean);
+  if (!productos.length) return;
+  const caja = document.createElement('div'); caja.className = 'mini-tarjetas';
+  caja.innerHTML = productos.map(p => `<button class="mini" data-codigo="${esc(p.codigo)}" title="Ver ficha técnica">
+      <b>${ICONO[p.categoria] || '🔌'} ${esc(p.nombre)}</b>
+      <div class="pie"><span class="precio">${dinero(p.precio)}</span>${badgeClase(p.clase_energetica)}</div>
+      <div class="pie">${textoStock(p.stock)}</div></button>`).join('');
+  caja.querySelectorAll('.mini').forEach(b => b.addEventListener('click', () => abrirFicha(b.dataset.codigo)));
+  nodo.querySelector('.burbuja').appendChild(caja); bajar();
+}
+
+async function enviar(texto) {
+  texto = (texto || '').trim();
+  if (!texto || enviando) return;
+  enviando = true; $('enviar').disabled = true;
+  burbujaUsuario(texto);
+  const espera = burbujaBot('<span class="escribiendo"><span></span><span></span><span></span></span>');
+  try {
+    const d = await getJSON('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({mensaje: texto, usuario_id: usuario(), session_id: usuario()})});
+    espera.remove();
+    const nodo = burbujaBot(md(d.respuesta));
+    const cuerpo = nodo.querySelector('.burbuja');
+    cuerpo.insertAdjacentHTML('beforeend', insignias(d));
+    const det = document.createElement('details'); det.className = 'json';
+    det.innerHTML = '<summary>ver respuesta completa (JSON)</summary>';
+    const pre = document.createElement('pre'); pre.textContent = JSON.stringify(d, null, 2); det.appendChild(pre);
+    cuerpo.appendChild(det);
+    cuerpo.querySelector('.ins.turno')?.addEventListener('click', (ev) => { filtroTurno = ev.target.dataset.turno; irAPanel('p-actividad'); cargarLogs(); });
+    tarjetasDeProductos(nodo, d.respuesta);
+    refrescarTodo();
+  } catch (e) {
+    espera.remove();
+    burbujaBot(`<p>No pude contactar con el servidor (${esc(e.message)}). Revisa que siga en marcha.</p>`);
+  } finally {
+    enviando = false; $('enviar').disabled = false; entrada.focus();
+  }
+}
+
+async function cargarHistorial() {
+  hilo.innerHTML = '';
+  try {
+    const d = await getJSON('/api/sesion/' + encodeURIComponent(usuario()));
+    const msgs = (d.mensajes || []).filter(m => m.contenido_redactado);
+    if (!msgs.length) return mostrarBienvenida();
+    msgs.forEach(m => { if (m.rol === 'user') burbujaUsuario(m.contenido_redactado); else burbujaBot(md(m.contenido_redactado)); });
+  } catch (e) { mostrarBienvenida(); }
+}
+
+/* ============================== catálogo ============================== */
+function pintarCategorias() {
+  const todas = [['', 'Todas', '']].concat(CATEGORIAS);
+  $('categorias').innerHTML = todas.map(([k, n, e]) =>
+    `<button class="chip" data-cat="${k}" aria-pressed="${k === categoriaActiva}">${e ? e + ' ' : ''}${n}</button>`).join('');
+  $('categorias').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+    categoriaActiva = b.dataset.cat; pintarCategorias(); cargarCatalogo(); }));
+}
+async function cargarCatalogo() {
+  const q = new URLSearchParams({limite: 60});
+  if (categoriaActiva) q.set('categoria', categoriaActiva);
+  if (textoBusqueda) q.set('consulta', textoBusqueda);
+  try {
+    const d = await getJSON('/api/productos?' + q);
+    $('catalogo').innerHTML = d.productos.length ? d.productos.map(p => `
+      <button class="prod" data-codigo="${esc(p.codigo)}">
+        <div class="ico">${ICONO[p.categoria] || '🔌'}</div>
+        <div class="info"><div class="nom">${esc(p.nombre)}</div>
+          <div class="sub">${badgeClase(p.clase_energetica)}<span>${esc(p.codigo)}</span></div></div>
+        <div class="der"><div class="precio">${dinero(p.precio)}</div><div class="sub" style="justify-content:flex-end">${textoStock(p.stock)}</div></div>
+      </button>`).join('') : '<div class="vacio">No encontré productos con ese filtro.</div>';
+    $('catalogo').querySelectorAll('.prod').forEach(b => b.addEventListener('click', () => abrirFicha(b.dataset.codigo)));
+  } catch (e) { /* la API puede estar arrancando */ }
+}
+
+/* ================================ ficha ================================ */
+const ETIQUETAS = {
+  capacidad_kg:'Capacidad (kg)', centrifugado_rpm:'Centrifugado (rpm)', consumo_kwh_ciclo:'Consumo por ciclo (kWh)',
+  agua_l_ciclo:'Agua por ciclo (L)', clase_centrifugado:'Clase de centrifugado', duracion:'Duración del programa',
+  tipo_instalacion:'Instalación', alto_cm:'Alto (cm)', ancho_cm:'Ancho (cm)', fondo_cm:'Fondo (cm)',
+  alto_mm:'Alto (mm)', ancho_mm:'Ancho (mm)', fondo_mm:'Fondo (mm)', capacidad_lavado_kg:'Capacidad de lavado (kg)',
+  capacidad_secado_kg:'Capacidad de secado (kg)', consumo_kwh_ciclo_lavado:'Consumo por lavado (kWh)',
+  consumo_kwh_ciclo_lavado_secado:'Consumo lavado + secado (kWh)', cubiertos:'Capacidad (cubiertos)',
+  ruido_db:'Ruido (dB)', clase_ruido:'Clase de ruido', volumen_total_l:'Volumen total (L)',
+  consumo_kwh_anio:'Consumo anual (kWh)', seer:'Eficiencia en frío (SEER)', scop:'Eficiencia en calor (SCOP)',
+  consumo_kwh_anio_frio:'Consumo anual en frío (kWh)', carga_diseno_kw:'Potencia de diseño (kW)',
+  ruido_interior_db:'Ruido interior (dB)', ruido_exterior_db:'Ruido exterior (dB)', refrigerante:'Refrigerante',
+  gwp:'GWP del refrigerante', perfil_carga:'Perfil de carga', eficiencia_pct:'Eficiencia (%)',
+  consumo_combustible_gj:'Combustible (GJ/año)', diagonal_pulgadas:'Pantalla (pulgadas)', diagonal_cm:'Pantalla (cm)',
+  resolucion:'Resolución', tecnologia_panel:'Tecnología de panel', frecuencia_hz:'Refresco (Hz)',
+  potencia_encendido_w:'Potencia encendida (W)', hdr_clase:'Clase HDR', sistema_operativo:'Sistema operativo',
+  autonomia_h:'Autonomía (h)', ciclos_bateria:'Ciclos de batería', bateria_mah:'Batería (mAh)',
+  bateria_sustituible:'Batería sustituible', caidas_sin_deterioro:'Caídas sin deterioro', proteccion_ip:'Protección (IP)',
+  dureza_mohs:'Dureza de pantalla (Mohs)', clase_reparabilidad:'Clase de reparabilidad',
+  indice_reparabilidad:'Índice de reparabilidad', anios_actualizaciones:'Años de actualizaciones',
+  puerto_carga:'Puerto de carga', tecnologia:'Tecnología', casquillo:'Casquillo', consumo_kwh_1000h:'Consumo (kWh/1000 h)',
+  lumenes:'Luminosidad (lm)', temperatura_color_k:'Temperatura de color (K)', potencia_w:'Potencia (W)',
+};
+const prettyKey = (k) => ETIQUETAS[k] || (k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, ' '));
+const prettyVal = (v) => Array.isArray(v) ? v.join(' / ') : (typeof v === 'number' ? v.toLocaleString('es-ES') : String(v));
+
+async function abrirFicha(codigo) {
+  let p; try { p = await getJSON('/api/productos/' + encodeURIComponent(codigo)); } catch (e) { return; }
+  const filas = Object.entries(p.specs_detalle || {}).map(([k, v]) =>
+    `<tr><td>${esc(prettyKey(k))}</td><td>${esc(prettyVal(v))}</td></tr>`).join('');
+  $('ficha').innerHTML = `<div class="dlg">
+    <div class="dlg-cab"><div class="ico">${ICONO[p.categoria] || '🔌'}</div>
+      <div><h2>${esc(p.nombre)}</h2><small>${esc(p.codigo)} · ${esc(p.marca)}</small></div>
+      <button class="icono dlg-cerrar" id="cerrar-ficha" aria-label="Cerrar">✕</button></div>
+    <div class="dlg-cuerpo">
+      <div class="precio-grande"><b>${dinero(p.precio)}</b>${badgeClase(p.clase_energetica)}<span>${textoStock(p.stock)}</span></div>
+      <table class="tabla-specs">${filas || '<tr><td>Sin especificaciones</td><td></td></tr>'}</table>
+      <div class="origen">Especificaciones de la ficha oficial de etiquetado energético de la UE (EPREL).
+        Precio y stock de demostración.</div></div>
+    <div class="dlg-pie">
+      <button class="btn primario" id="f-reservar" ${modoDemo || p.stock <= 0 ? 'disabled' : ''}
+        title="${modoDemo ? 'Requiere un modelo configurado' : (p.stock <= 0 ? 'Producto agotado' : '')}">Reservar 1 unidad</button>
+      <button class="btn" id="f-preguntar">Preguntar al bot</button>
+      <button class="btn" id="f-comparar">Comparar con otros</button>
+      ${p.codigo_eprel ? `<a href="https://eprel.ec.europa.eu/qr/${p.codigo_eprel}" target="_blank" rel="noopener noreferrer">Ficha oficial EPREL ↗</a>` : ''}</div></div>`;
+  const d = $('ficha');
+  $('cerrar-ficha').addEventListener('click', () => d.close());
+  $('f-reservar').addEventListener('click', () => { d.close(); enviar(`quiero 1 ${p.nombre}`); });
+  $('f-preguntar').addEventListener('click', () => { d.close(); enviar(`ficha técnica de ${p.nombre}`); });
+  $('f-comparar').addEventListener('click', () => { d.close(); enviar(`¿cuál es el ${p.categoria.replace(/_/g, ' ')} que menos consume?`); });
+  if (!d.open) d.showModal();
+}
+$('ficha').addEventListener('click', (ev) => { if (ev.target === $('ficha')) $('ficha').close(); });
+
+/* ================================ pedidos ================================ */
+async function cargarPedidos() {
+  try {
+    const d = await getJSON('/api/pedidos/' + encodeURIComponent(usuario()));
+    $('t-pend').textContent = dinero(d.pendiente); $('t-pag').textContent = dinero(d.pagado);
+    const activos = d.pedidos.filter(p => p.estado === 'reservado').length;
+    $('cont-pedidos').hidden = !activos; $('cont-pedidos').textContent = activos;
+    $('pedidos').innerHTML = d.pedidos.length ? d.pedidos.map(p => `
+      <div class="pedido"><div class="cab"><span class="id">${esc(p.pedido_id)}</span><span class="estado ${esc(p.estado)}">${esc(p.estado)}</span></div>
+        <div class="det">${p.cantidad} × ${esc(p.nombre)}</div><div class="det tot">${dinero(p.total)}</div>
+        ${p.estado === 'reservado' ? `<div class="acciones">
+          <button class="btn primario" data-pagar="${esc(p.pedido_id)}" ${modoDemo ? 'disabled title="Requiere un modelo configurado"' : ''}>Pagar con tarjeta</button>
+          <button class="btn" data-cancelar="${esc(p.pedido_id)}" ${modoDemo ? 'disabled title="Requiere un modelo configurado"' : ''}>Cancelar</button></div>` : ''}
+      </div>`).join('') : '<div class="vacio">Todavía no tienes pedidos.<br>Pídele al bot: «quiero 1 lavadora Candy».</div>';
+    $('pedidos').querySelectorAll('[data-pagar]').forEach(b => b.addEventListener('click', () => enviar(`paga el pedido ${b.dataset.pagar} con tarjeta`)));
+    $('pedidos').querySelectorAll('[data-cancelar]').forEach(b => b.addEventListener('click', () => enviar(`cancela el pedido ${b.dataset.cancelar}`)));
+  } catch (e) { /* nada */ }
+}
+
+/* ============================== actividad ============================== */
+function pintarEvento(e) {
+  const f = document.createElement('div');
+  f.className = 'ev' + (filtroTurno && e.turno === filtroTurno ? ' activo' : '');
+  const campos = Object.entries(e).filter(([k]) => !['ts', 'nivel', 'evento', 'turno'].includes(k)).map(([k, v]) => `${k}=${v}`).join(' ');
+  f.innerHTML = `<span class="hora">${esc((e.ts || '').slice(11, 23))}</span><span class="niv ${esc(e.nivel)}">${esc(e.nivel)}</span>`
+    + `<span class="evn">${esc(e.evento)}</span><span class="campos">${esc((e.turno || '') + ' ' + campos)}</span>`;
+  $('logs').appendChild(f);
+}
+async function cargarLogs() {
+  if (!autoRefresco) return;
+  const nivel = $('nivel').value;
+  try {
+    const d = await getJSON(`/api/logs?n=80${nivel ? '&nivel=' + nivel : ''}${filtroTurno ? '&turno=' + filtroTurno : ''}`);
+    $('logs').innerHTML = '';
+    (d.eventos || []).slice().reverse().forEach(pintarEvento);
+    $('logs').scrollTop = $('logs').scrollHeight;
+  } catch (e) { /* arrancando */ }
+}
+async function cargarMetricas() {
+  try {
+    const d = await getJSON('/api/metricas');
+    $('metricas').innerHTML = [['Turnos', d.turnos], ['p50', d.latencia_p50 + ' ms'], ['p95', d.latencia_p95 + ' ms'],
+      ['Tokens', `${d.tokens_entrada}/${d.tokens_salida}`]].map(([k, v]) => `<div class="tile"><small>${k}</small><b>${v}</b></div>`).join('');
+    const max = Math.max(1, ...(d.por_ruta || []).map(r => r.turnos));
+    $('rutas').innerHTML = (d.por_ruta || []).map(r => `<div class="ruta-barra"><span class="nom">${esc(r.ruta)}</span>
+      <span class="tr"><i style="width:${Math.round(100 * r.turnos / max)}%"></i></span><b>${r.turnos}</b></div>`).join('')
+      || '<div class="vacio" style="padding:6px">Sin turnos todavía.</div>';
+  } catch (e) { /* nada */ }
+}
+
+/* ============================ estado y pestañas ============================ */
+async function cargarEstado() {
+  const p = $('estado');
+  try {
+    const d = await getJSON('/api/health');
+    modoDemo = !d.endpoint_configurado;
+    const corpus = d.corpus || {};
+    p.className = 'pildora ' + (modoDemo ? 'demo' : 'real');
+    p.innerHTML = `<i></i><span>${modoDemo ? 'Modo demo · sin modelo' : 'Modelo: ' + esc(d.modelo)}</span>`;
+    p.title = `${d.productos} productos · corpus ${corpus.chunks ?? 0} fragmentos (${corpus.indexado ? corpus.motor : 'indexando…'}) · ${d.pedidos} pedidos · ${d.pagos} pagos`;
+    actualizarNotaModo();
+  } catch (e) { p.className = 'pildora off'; p.innerHTML = '<i></i><span>Sin conexión con la API</span>'; }
+}
+function irAPanel(id) {
+  panelActivo = id;
+  document.querySelectorAll('.pestana').forEach(t => t.setAttribute('aria-selected', t.dataset.panel === id));
+  document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== id);
+  if (id === 'p-actividad') { cargarLogs(); cargarMetricas(); }
+  if (id === 'p-pedidos') cargarPedidos();
+}
+function refrescarTodo() { cargarEstado(); cargarPedidos(); cargarCatalogo(); if (panelActivo === 'p-actividad') { cargarLogs(); cargarMetricas(); } }
+
+document.querySelectorAll('.pestana').forEach(t => t.addEventListener('click', () => irAPanel(t.dataset.panel)));
+$('formulario').addEventListener('submit', (ev) => { ev.preventDefault(); const t = entrada.value; entrada.value = ''; entrada.style.height = '48px'; enviar(t); });
+entrada.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); $('formulario').requestSubmit(); } });
+entrada.addEventListener('input', () => { entrada.style.height = '48px'; entrada.style.height = Math.min(entrada.scrollHeight, 140) + 'px'; });
+usuarioInput.addEventListener('change', () => { cargarHistorial(); cargarPedidos(); });
+let temporizador; $('buscar').addEventListener('input', (ev) => { clearTimeout(temporizador); temporizador = setTimeout(() => { textoBusqueda = ev.target.value.trim(); cargarCatalogo(); }, 250); });
+$('nivel').addEventListener('change', cargarLogs);
+$('limpiar').addEventListener('click', () => { filtroTurno = ''; cargarLogs(); });
+$('auto').addEventListener('click', (ev) => { autoRefresco = !autoRefresco; ev.target.textContent = autoRefresco ? 'pausar' : 'seguir'; if (autoRefresco) cargarLogs(); });
+$('borrar').addEventListener('click', async () => {
+  await fetch('/api/sesiones/' + encodeURIComponent(usuario()), {method: 'DELETE'});
+  mostrarBienvenida(); cargarLogs(); cargarEstado();
+});
+$('tema').addEventListener('click', () => {
+  const r = document.documentElement; const oscuro = getComputedStyle(r).getPropertyValue('--bg').trim() === '#0d1117';
+  const nuevo = oscuro ? 'claro' : 'oscuro'; r.setAttribute('data-tema', nuevo);
+  try { localStorage.setItem('electrobot-tema', nuevo); } catch (e) { /* modo privado */ }
+});
+try { const t = localStorage.getItem('electrobot-tema'); if (t) document.documentElement.setAttribute('data-tema', t); } catch (e) { /* sin almacenamiento */ }
+
+pintarCategorias(); cargarEstado().then(cargarHistorial); cargarCatalogo(); cargarPedidos();
+setInterval(() => { cargarEstado(); if (panelActivo === 'p-actividad') { cargarLogs(); cargarMetricas(); } }, 3000);
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+name: CI
+
+# Corre las pruebas automáticas en cada push y en cada pull request.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # PyTorch para CPU: evita descargar los ~2 GB de las ruedas con CUDA.
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: El catálogo y las políticas están al día con sus fuentes
+        run: |
+          python -m ingesta.validar_catalogo
+          python -m pytest -q tests/test_politicas.py tests/test_ingesta.py
+
+      - name: Pruebas automáticas
+        run: python -m pytest -q
