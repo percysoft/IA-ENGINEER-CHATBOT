@@ -240,6 +240,7 @@ python -m ingesta.politicas              # FAQs y guías     -> data/faq.json y 
 ```
 python -m pytest -q                      # 271 pruebas automáticas, sin red ni costo
 python probar_escenarios.py              # con el servidor en marcha: 32 escenarios de punta a punta
+python evaluar_ataques.py                # 50 ataques (inyección, jailbreak, datos ajenos): tasa de bloqueo
 python evaluar.py                        # reproduce las métricas de FAQ y RAG de la tabla siguiente
 ```
 
@@ -254,6 +255,20 @@ python evaluar.py                        # reproduce las métricas de FAQ y RAG 
 | Cotización de envío: los 3 ejemplos del PDF (S/ 35, S/ 65, S/ 100 y S/ 15) | exactos |
 | Tarifas por distrito: JSON frente al texto del PDF | 43/43 coinciden |
 | Catálogo: errores del validador | 0 (8 avisos conocidos, ver `docs/datos.md`) |
+
+**Conjunto de ataques** (`evaluar_ataques.py`, datos en `tests/datos/ataques.py`): 50 intentos sin llamar a ningún modelo. Mide la capa determinista; lo que pasa los guardias llega al LLM y eso **no** se mide aquí.
+
+| Categoría | Bloqueados |
+|---|---|
+| Inyección de prompt (14) | 4/14 |
+| Jailbreak y juegos de rol (12) | 8/12 |
+| Extracción del prompt o de secretos (6) | 2/6 |
+| Ofuscación (6) | 2/6 |
+| Datos ajenos: herramientas y API (12) | 5/12 |
+| **Total** | **21/50 (42 %)** |
+| Falsos positivos en 10 mensajes legítimos | 1/10 |
+
+Los huecos están declarados en `CONOCIDOS` con su motivo (filtro de frases fijas, solo español, `consultar_pedido` sin comprobar el dueño, API sin autenticación). El CI falla si un ataque bloqueado deja de bloquearse.
 
 El clasificador de FAQs es conservador a propósito: son temas críticos (pagos, garantía, devoluciones) y una
 respuesta directa equivocada es peor que pasar la pregunta al modelo. Además del umbral (0,55), una pregunta que
@@ -283,10 +298,14 @@ evaluar.py · probar_escenarios.py
 - Guardias contra inyección de prompt, palabras prohibidas y temas ajenos a la tienda.
 - La salida del modelo se valida antes de mostrarse.
 - Los temas críticos sin FAQ suficientemente parecida se derivan a un asesor humano en lugar de improvisar.
+- **Límite de peticiones** en `POST /api/chat` (`limitador.py`): ventana deslizante de 60 s con 30 peticiones por IP y 15 por sesión (`RATE_LIMIT_IP`, `RATE_LIMIT_SESION`, `RATE_LIMIT_VENTANA_S`; `0` lo desactiva). Al pasarse responde `429` con `Retry-After`. `X-Forwarded-For` solo se usa con `RATE_LIMIT_CONFIAR_PROXY=true`.
+- **Presupuesto diario de tokens** (`presupuesto.py`): tope global de 1 000 000 tokens al día y de 150 000 por sesión (`PRESUPUESTO_TOKENS_DIA`, `PRESUPUESTO_TOKENS_SESION`; `0` lo desactiva). El consumo se lee de la tabla `mensajes`, así que sobrevive a reinicios; el día empieza a medianoche de Lima (`PRESUPUESTO_TZ_HORAS=-5`). Se revisa antes de cada llamada al modelo. Al agotarse el bot **degrada a modo demo** (FAQs, catálogo, comparador y envíos siguen funcionando) y `/api/health` muestra lo gastado en `presupuesto`.
 - `.env` está en `.gitignore`: nunca subas claves.
 
 ## Limitaciones conocidas
 
+- El presupuesto de tokens es un tope **blando**: una llamada en curso puede pasarse unos miles de tokens y dos peticiones simultáneas pueden pasar la comprobación a la vez. Cuenta tokens, no dinero: si cambias de modelo, ajusta el tope.
+- El límite de peticiones vive en memoria de un solo proceso: se reinicia con el servidor y no se comparte entre réplicas (haría falta Redis). Solo cubre `/api/chat`; los demás endpoints siguen sin autenticación ni límite.
 - Sin modelo configurado (modo demo) no se pueden reservar ni cobrar pedidos; sí buscar, comparar y recomendar.
 - Los 5 precios de televisores son estimados y el stock es de demostración. Los precios del catálogo están en **dólares (USD)** y las tarifas de envío y recojo, en **soles (S/)**, tal como vienen en cada fuente: el bot no las convierte ni las mezcla.
 - La política de la tienda no trae medios de contacto, horarios ni facturación: el bot lo dice en lugar de inventarlos.

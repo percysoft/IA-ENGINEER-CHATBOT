@@ -28,6 +28,7 @@ import logs
 import security
 import tools as tools_mod
 from faq_service import Decision, IndiceFAQ, cargar_banco_faq, _construir_faqs
+from presupuesto import PresupuestoTokens
 from router_llm import Router, SinProveedores
 
 IDEMPOTENTES = {"buscar_productos", "consultar_stock", "consultar_pedido", "buscar_politica"}
@@ -193,8 +194,11 @@ class ServicioChat:
     """Un turno = guardias + clasificador + (herramientas y modelo) + cierre."""
 
     def __init__(self, buscador=None, herramientas=None, router: Router | None = None,
-                 indice_faq: IndiceFAQ | None = None) -> None:
+                 indice_faq: IndiceFAQ | None = None,
+                 presupuesto: PresupuestoTokens | None = None) -> None:
         db.inicializar()
+        self.presupuesto = presupuesto or PresupuestoTokens(
+            config.PRESUPUESTO_TOKENS_DIA, config.PRESUPUESTO_TOKENS_SESION)
         self.buscador = buscador or __import__("rag_service").BuscadorDocumentos()
         self.herramientas = herramientas or tools_mod.Herramientas(self.buscador)
         self.router = router or Router()
@@ -386,6 +390,8 @@ class ServicioChat:
 
         try:
             for _ in range(config.MAX_VUELTAS):
+                # antes de CADA llamada: una cadena de herramientas son varias llamadas
+                self.presupuesto.comprobar(session_id, sum(tokens))
                 resp = self.router.chat(mensajes,
                                         tools=None if saludo else tools_mod.esquemas(),
                                         temperature=0.3, max_tokens=700)
@@ -470,6 +476,7 @@ class ServicioChat:
             mensajes.append({"role": "user", "content": "(Sistema) Ya tienes los resultados de las herramientas. "
                                                          "Responde ahora al cliente con lo que sabes; no uses más herramientas."})
             logs.aviso("llm.rondas_agotadas", turno_id, rondas=config.MAX_VUELTAS, herramientas=len(usadas))
+            self.presupuesto.comprobar(session_id, sum(tokens))
             resp = self.router.chat(mensajes, temperature=0.3, max_tokens=500)
             texto = (resp.texto or "").strip() or "No pude completar la gestión."
             return self._cerrar_texto(texto, usuario_id, session_id, turno_id, mensaje, inicio,
@@ -495,6 +502,8 @@ class ServicioChat:
         texto = ""
         fuente = "modo demo"
         similitud = None
+        sin_cupo = aviso.startswith("Presupuesto diario")
+        motivo = ("presupuesto diario de IA agotado" if sin_cupo else "sin modelo configurado")
         # Un producto que se nombra explícitamente gana a una FAQ solo "parecida".
         tope, consulta = db.extraer_precio_max(mensaje)
         productos = db.buscar_productos(consulta, limite=10, precio_max=tope,
@@ -506,14 +515,14 @@ class ServicioChat:
             texto = SALUDO_DEMO
             fuente = "modo demo · saludo"
         elif texto_calculado:
-            texto = f"Estoy en modo demo (sin modelo configurado). {texto_calculado}"
+            texto = f"Estoy en modo demo ({motivo}). {texto_calculado}"
             fuente = "modo demo · comparador"
         elif productos:
             productos = productos[:3]
             listado = "; ".join(f"{p['nombre']} ({p['codigo']}) ${p['precio']:.2f} · "
                                 f"clase {p['clase_energetica'] or 's/d'} · "
                                 f"{p['stock']} en stock" for p in productos)
-            texto = ("Estoy en modo demo (sin modelo configurado). Del catálogo puedo "
+            texto = (f"Estoy en modo demo ({motivo}). Del catálogo puedo "
                      f"confirmarte: {listado}.")
             fuente = "modo demo · catálogo"
         elif decision.faq_similar is not None and decision.similitud >= config.FAQ_CONTEXTO_MIN:
@@ -521,9 +530,14 @@ class ServicioChat:
             fuente = f"modo demo · FAQ cercana ({decision.faq_similar.id})"
             similitud = decision.similitud
         else:
-            texto = ("Estoy en modo demo, sin modelo configurado: puedo consultar el "
-                     "catálogo y tus pedidos, pero no redactar respuestas. Define "
-                     "LLM_BASE_URL, LLM_API_KEY y LLM_MODEL en el .env.")
+            if sin_cupo:
+                texto = ("Hoy se alcanzó el límite de uso del asistente con IA, así que no puedo "
+                         "redactar respuestas. Puedo consultar el catálogo, comparar productos y "
+                         "cotizar envíos; para lo demás, vuelve mañana o escribe a un asesor.")
+            else:
+                texto = ("Estoy en modo demo, sin modelo configurado: puedo consultar el "
+                         "catálogo y tus pedidos, pero no redactar respuestas. Define "
+                         "LLM_BASE_URL, LLM_API_KEY y LLM_MODEL en el .env.")
         return self._cerrar_texto(texto, usuario_id, session_id, turno_id, mensaje, inicio,
                                   ruta="demo", fuente=fuente, similitud=similitud,
                                   herramientas=usadas, pedidos=pedidos, pagos=pagos,

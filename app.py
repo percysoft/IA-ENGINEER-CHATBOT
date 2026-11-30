@@ -5,7 +5,7 @@
     GET    /api/productos           catálogo con filtros
     GET    /api/pedidos/{usuario}   pedidos del cliente
     GET    /api/politicas           documentos indexados por el RAG
-    POST   /api/chat                turno completo (FAQ, herramientas, RAG)
+    POST   /api/chat                turno completo (FAQ, herramientas, RAG); 429 si excede el límite
     GET    /api/sesion/{id}         historial guardado en la base
     DELETE /api/sesiones/{id}       borra la conversación de una sesión
     GET    /api/logs                últimas líneas del log (filtros)
@@ -28,7 +28,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
-from fastapi import FastAPI, HTTPException, Query  # noqa: E402
+from fastapi import FastAPI, HTTPException, Query, Request  # noqa: E402
 from fastapi.responses import FileResponse, Response, StreamingResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
@@ -37,10 +37,22 @@ import config  # noqa: E402
 import db  # noqa: E402
 import logs  # noqa: E402
 from chat_service import ServicioChat  # noqa: E402
+from limitador import LimitadorVentana  # noqa: E402
+from presupuesto import PresupuestoTokens  # noqa: E402
 
 ARRANQUE = time.time()
 _SERVICIO: ServicioChat | None = None
 _CANDADO_SERVICIO = threading.Lock()
+LIMITADOR = LimitadorVentana(config.LIMITE_IP, config.LIMITE_SESION, config.LIMITE_VENTANA_S)
+
+
+def _ip_cliente(peticion: Request) -> str:
+    """IP de quien llama. X-Forwarded-For solo se respeta si hay un proxy de confianza."""
+    if config.CONFIAR_PROXY:
+        reenviada = peticion.headers.get("x-forwarded-for", "")
+        if reenviada:
+            return reenviada.split(",")[0].strip()
+    return peticion.client.host if peticion.client else "desconocida"
 
 
 def obtener_servicio() -> ServicioChat:
@@ -130,6 +142,14 @@ class ChatResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Rutas
 # ---------------------------------------------------------------------------
+def _estado_presupuesto() -> dict[str, Any]:
+    """Tokens gastados hoy frente al tope; sin servicio aún se usa un presupuesto con la config."""
+    servicio = _SERVICIO
+    presupuesto = servicio.presupuesto if servicio is not None else PresupuestoTokens(
+        config.PRESUPUESTO_TOKENS_DIA, config.PRESUPUESTO_TOKENS_SESION)
+    return presupuesto.estado()
+
+
 @app.get("/", include_in_schema=False)
 def portada() -> Any:
     index = ESTATICOS / "index.html"
@@ -154,6 +174,7 @@ def health() -> dict[str, Any]:
             "faqs": {},
             "config": config.resumen(),
             "log": str(config.LOG_ARCHIVO),
+            "presupuesto": _estado_presupuesto(),
             **db.estadisticas(),
         }
     endpoints = getattr(servicio.router, "endpoints", []) or []
@@ -170,6 +191,7 @@ def health() -> dict[str, Any]:
         "faqs": servicio.faq.info(),
         "config": config.resumen(),
         "log": str(config.LOG_ARCHIVO),
+        "presupuesto": _estado_presupuesto(),
         **db.estadisticas(),
     }
 
@@ -215,7 +237,18 @@ def politicas() -> dict[str, Any]:
 
 
 @app.post("/api/chat", response_model=ChatResponse)
-def chat(peticion: ChatRequest) -> ChatResponse:
+def chat(peticion: ChatRequest, request: Request) -> ChatResponse:
+    ip = _ip_cliente(request)
+    decision = LIMITADOR.comprobar(ip, peticion.session_id)
+    if not decision.permitido:
+        logs.aviso("limite.excedido", motivo=decision.motivo, ip=ip,
+                   sesion=peticion.session_id, reintentar_s=decision.reintentar_en_s)
+        raise HTTPException(
+            status_code=429,
+            detail=(f"Demasiadas solicitudes ({'desde tu red' if decision.motivo == 'ip' else 'en esta sesión'}). "
+                    f"Intenta de nuevo en {decision.reintentar_en_s} s."),
+            headers={"Retry-After": str(decision.reintentar_en_s)},
+        )
     try:
         resultado = obtener_servicio().responder(peticion.mensaje, peticion.usuario_id,
                                        peticion.session_id)

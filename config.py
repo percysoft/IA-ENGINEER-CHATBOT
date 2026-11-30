@@ -64,6 +64,20 @@ MAX_VUELTAS = _ent("MAX_VUELTAS", 5)          # rondas de herramienta por turno
 LIMITE_MENSAJE = _ent("LIMITE_MENSAJE", 2000)
 RETENCION_DIAS = _ent("DB_RETENCION_DIAS", 90)
 
+# -- presupuesto diario de tokens del LLM (0 = sin límite) --------------------
+# Un turno con herramientas gasta ~15 000 tokens de entrada: 1 000 000 ≈ 65 turnos al día.
+PRESUPUESTO_TOKENS_DIA = _ent("PRESUPUESTO_TOKENS_DIA", 1_000_000)
+PRESUPUESTO_TOKENS_SESION = _ent("PRESUPUESTO_TOKENS_SESION", 150_000)
+PRESUPUESTO_TZ_HORAS = _num("PRESUPUESTO_TZ_HORAS", -5)     # el día empieza a medianoche de Lima
+
+# -- límite de peticiones a /api/chat (0 = sin límite) -----------------------
+LIMITE_IP = _ent("RATE_LIMIT_IP", 30)               # peticiones por ventana, por IP
+LIMITE_SESION = _ent("RATE_LIMIT_SESION", 15)       # peticiones por ventana, por sesión
+LIMITE_VENTANA_S = _num("RATE_LIMIT_VENTANA_S", 60)
+# Detrás de un proxy inverso la IP real llega en X-Forwarded-For. Solo se confía en esa
+# cabecera si se activa: de lo contrario cualquiera podría falsearla y saltarse el límite.
+CONFIAR_PROXY = _bool("RATE_LIMIT_CONFIAR_PROXY", False)
+
 # -- logs (lo nuevo de la sesión 7) ------------------------------------------
 LOG_CONSOLA = _bool("LOG_CONSOLA", True)
 LOG_ARCHIVO = CARPETA_LOGS / os.getenv("LOG_ARCHIVO_NOMBRE", "eventos.jsonl")

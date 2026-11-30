@@ -29,6 +29,19 @@ def sin_modelo_real(monkeypatch):
         monkeypatch.setenv(nombre, "")
 
 
+@pytest.fixture(autouse=True)
+def limitador_limpio():
+    """El limitador es estado global del proceso: cada prueba parte con los cupos vacíos."""
+    try:
+        import app as app_mod
+    except Exception:                       # noqa: BLE001 - pruebas que no cargan la API
+        yield
+        return
+    app_mod.LIMITADOR.reiniciar()
+    yield
+    app_mod.LIMITADOR.reiniciar()
+
+
 class RouterFalso:
     """Devuelve las respuestas en orden y registra lo que recibió."""
 

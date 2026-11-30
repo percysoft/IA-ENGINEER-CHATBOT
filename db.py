@@ -82,6 +82,7 @@ create table if not exists mensajes (
 );
 create index if not exists idx_mensajes_sesion on mensajes(sesion_id);
 create index if not exists idx_mensajes_turno on mensajes(turno_id);
+create index if not exists idx_mensajes_creado on mensajes(creado_en);
 """
 
 
@@ -628,6 +629,18 @@ def borrar_sesion(sesion_id: str) -> int:
     with conectar() as con:
         cur = con.execute("delete from mensajes where sesion_id = ?", (sesion_id,))
     return cur.rowcount
+
+
+def tokens_usados(desde: str, sesion_id: str | None = None) -> int:
+    """Tokens (entrada + salida) gastados desde `desde` (UTC ISO), global o de una sesión."""
+    sql = ("select coalesce(sum(tokens_entrada + tokens_salida), 0) from mensajes "
+           "where rol = 'assistant' and creado_en >= ?")
+    params: list[Any] = [desde]
+    if sesion_id is not None:
+        sql += " and sesion_id = ?"
+        params.append(sesion_id)
+    with conectar() as con:
+        return int(con.execute(sql, params).fetchone()[0])
 
 
 def metricas() -> dict[str, Any]:
